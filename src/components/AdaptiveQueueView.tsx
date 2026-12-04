@@ -258,15 +258,15 @@ export function AdaptiveQueueView({
         </div>
       </section>
 
-      {/* Explainable Live Priority Queue */}
+      {/* Analyst Decision Queue */}
       <section className="bg-white border border-[#E5E7EB] rounded-xl overflow-hidden">
         <div className="px-5 py-4 border-b border-[#F3F4F6] flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 className="text-[15px] font-semibold text-[#111827]">
-              Explainable Priority Queue
+              Decision Queue
             </h2>
             <p className="text-[12.5px] text-[#6B7280] mt-0.5">
-              Shows why each store was prioritized, which bucket ran it, and how deeply it was scanned
+              See why each store earned priority, which lane ran it, and decide what to inspect or ticket next
             </p>
           </div>
 

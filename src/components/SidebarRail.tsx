@@ -2,9 +2,11 @@ import React from 'react';
 import {
   Activity,
   Database,
-  FileText,
+  FileBarChart2,
   Layers,
   ListChecks,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plug,
   Presentation,
   RotateCcw,
@@ -16,24 +18,48 @@ import { CyeraMark } from './CyeraIcons';
 interface SidebarRailProps {
   activeNav: NavView;
   onSelectNav: (nav: NavView) => void;
+  collapsed: boolean;
+  onToggleCollapse: () => void;
   presenterOpen: boolean;
   onTogglePresenter: () => void;
   onReset: () => void;
   onUserNotice: () => void;
 }
 
-const NAV_ITEMS: { id: NavView; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-  { id: 'command', label: 'Risk Command', icon: Activity },
-  { id: 'queue', label: 'Adaptive Queue', icon: ListChecks },
-  { id: 'datastores', label: 'Datastores', icon: Database },
-  { id: 'dataclasses', label: 'Data Classes', icon: Layers },
-  { id: 'brief', label: 'Day-1 Brief', icon: FileText },
-  { id: 'connectors', label: 'Connectors', icon: Plug },
+interface NavGroup {
+  label: string;
+  items: { id: NavView; label: string; icon: React.ComponentType<{ className?: string }> }[];
+}
+
+const NAV_GROUPS: NavGroup[] = [
+  {
+    label: 'Posture & Triage',
+    items: [
+      { id: 'command', label: 'Command Center', icon: Activity },
+      { id: 'queue', label: 'Decision Queue', icon: ListChecks },
+    ],
+  },
+  {
+    label: 'Inventory',
+    items: [
+      { id: 'datastores', label: 'Datastores', icon: Database },
+      { id: 'dataclasses', label: 'Data Classes', icon: Layers },
+    ],
+  },
+  {
+    label: 'Reports & Setup',
+    items: [
+      { id: 'brief', label: 'Reports', icon: FileBarChart2 },
+      { id: 'connectors', label: 'Connectors', icon: Plug },
+    ],
+  },
 ];
 
 export function SidebarRail({
   activeNav,
   onSelectNav,
+  collapsed,
+  onToggleCollapse,
   presenterOpen,
   onTogglePresenter,
   onReset,
@@ -42,53 +68,103 @@ export function SidebarRail({
   return (
     <aside
       aria-label="Primary navigation"
-      className="w-[228px] h-full shrink-0 bg-white border-r border-[#E5E7EB] flex flex-col justify-between py-4 px-3 select-none overflow-y-auto"
+      className={`h-full shrink-0 bg-white border-r border-[#E5E7EB] flex flex-col justify-between py-4 px-3 select-none overflow-y-auto transition-[width] duration-200 ${
+        collapsed ? 'w-[72px]' : 'w-[228px]'
+      }`}
     >
       <div>
-        <div className="px-2.5 pb-5 mb-3 border-b border-[#F3F4F6] flex items-center gap-2.5">
-          <CyeraMark className="w-6 h-6 shrink-0" />
-          <div className="min-w-0">
-            <div className="text-[17px] font-semibold tracking-tight text-[#16072B] leading-none">
-              cyera
-            </div>
-            <div className="text-[11px] text-[#6B7280] mt-1 truncate">
-              Day-1 Risk Clarity
-            </div>
+        {/* Brand Row + Collapse Toggle */}
+        <div
+          className={`pb-4 mb-2 border-b border-[#F3F4F6] flex ${
+            collapsed ? 'flex-col items-center gap-2.5' : 'items-center justify-between gap-2 px-1.5'
+          }`}
+        >
+          <div className={`flex items-center gap-2.5 min-w-0 ${collapsed ? 'justify-center' : ''}`}>
+            <CyeraMark className="w-6 h-6 shrink-0" />
+            {!collapsed && (
+              <div className="min-w-0">
+                <div className="text-[17px] font-semibold tracking-tight text-[#16072B] leading-none">
+                  cyera
+                </div>
+                <div className="text-[11px] text-[#6B7280] mt-1 truncate">
+                  Day-1 Risk Clarity
+                </div>
+              </div>
+            )}
           </div>
+
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-expanded={!collapsed}
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            className="p-1.5 rounded-md text-[#6B7280] hover:bg-[#F3F4F6] hover:text-[#111827] transition-colors shrink-0"
+          >
+            {collapsed ? (
+              <PanelLeftOpen className="w-4 h-4" />
+            ) : (
+              <PanelLeftClose className="w-4 h-4" />
+            )}
+          </button>
         </div>
 
-        <nav className="space-y-1">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const active = activeNav === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => onSelectNav(item.id)}
-                className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-[13px] font-medium transition-colors whitespace-nowrap ${
-                  active
-                    ? 'bg-[#F5F3FF] text-[#5B21B6]'
-                    : 'text-[#4B5563] hover:bg-[#F9FAFB] hover:text-[#111827]'
-                }`}
-              >
-                <Icon
-                  className={`w-4 h-4 shrink-0 ${
-                    active ? 'text-[#7C3AED]' : 'text-[#6B7280]'
-                  }`}
-                />
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
+        {/* Ordered Workflow Navigation */}
+        <nav className="space-y-3">
+          {NAV_GROUPS.map((group, groupIdx) => (
+            <div key={group.label}>
+              {!collapsed ? (
+                <div className="px-3 pt-1 pb-1 text-[11px] font-medium text-[#9CA3AF] truncate">
+                  {group.label}
+                </div>
+              ) : (
+                groupIdx > 0 && <div className="h-px bg-[#F3F4F6] my-2 mx-1" />
+              )}
+
+              <div className="space-y-1">
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  const active = activeNav === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => onSelectNav(item.id)}
+                      aria-label={item.label}
+                      title={collapsed ? item.label : undefined}
+                      className={`w-full flex items-center rounded-lg text-[13px] font-medium whitespace-nowrap ${
+                        collapsed ? 'justify-center px-2 py-2.5' : 'gap-2.5 px-3 py-2.5'
+                      } ${
+                        active
+                          ? 'bg-[#F5F3FF] text-[#5B21B6]'
+                          : 'text-[#4B5563] hover:bg-[#F9FAFB] hover:text-[#111827]'
+                      }`}
+                    >
+                      <Icon
+                        className={`w-4 h-4 shrink-0 ${
+                          active ? 'text-[#7C3AED]' : 'text-[#6B7280]'
+                        }`}
+                      />
+                      {!collapsed && <span>{item.label}</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </nav>
       </div>
 
+      {/* Bottom Controls: Presenter, Reset, User */}
       <div className="pt-3 border-t border-[#F3F4F6] space-y-1">
         <button
           type="button"
           onClick={onTogglePresenter}
-          className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-[12.5px] font-medium transition-colors whitespace-nowrap ${
+          aria-label="Presenter Notes"
+          title={collapsed ? 'Presenter Notes (P)' : undefined}
+          className={`w-full flex items-center rounded-lg text-[12.5px] font-medium transition-colors whitespace-nowrap ${
+            collapsed ? 'justify-center px-2 py-2' : 'justify-between px-3 py-2'
+          } ${
             presenterOpen
               ? 'bg-[#16072B] text-white'
               : 'text-[#4B5563] hover:bg-[#F9FAFB] hover:text-[#111827]'
@@ -96,31 +172,39 @@ export function SidebarRail({
         >
           <span className="flex items-center gap-2">
             <Presentation className="w-4 h-4 shrink-0" />
-            <span>Presenter Notes</span>
+            {!collapsed && <span>Presenter Notes</span>}
           </span>
-          <kbd
-            className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
-              presenterOpen
-                ? 'bg-white/15 text-white'
-                : 'bg-[#F3F4F6] text-[#6B7280]'
-            }`}
-          >
-            P
-          </kbd>
+          {!collapsed && (
+            <kbd
+              className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
+                presenterOpen
+                  ? 'bg-white/15 text-white'
+                  : 'bg-[#F3F4F6] text-[#6B7280]'
+              }`}
+            >
+              P
+            </kbd>
+          )}
         </button>
 
         <button
           type="button"
           onClick={onReset}
-          className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-[12.5px] font-medium text-[#6B7280] hover:bg-[#F9FAFB] hover:text-[#111827] transition-colors whitespace-nowrap"
+          aria-label="Reset Simulation"
+          title={collapsed ? 'Reset Simulation (R)' : undefined}
+          className={`w-full flex items-center rounded-lg text-[12.5px] font-medium text-[#6B7280] hover:bg-[#F9FAFB] hover:text-[#111827] transition-colors whitespace-nowrap ${
+            collapsed ? 'justify-center px-2 py-2' : 'justify-between px-3 py-2'
+          }`}
         >
           <span className="flex items-center gap-2">
             <RotateCcw className="w-3.5 h-3.5 shrink-0" />
-            <span>Reset Simulation</span>
+            {!collapsed && <span>Reset Simulation</span>}
           </span>
-          <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#F3F4F6] text-[#6B7280]">
-            R
-          </kbd>
+          {!collapsed && (
+            <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#F3F4F6] text-[#6B7280]">
+              R
+            </kbd>
+          )}
         </button>
 
         <div className="pt-2 mt-2 border-t border-[#F3F4F6]">
@@ -129,12 +213,15 @@ export function SidebarRail({
             onClick={onUserNotice}
             onMouseEnter={onUserNotice}
             aria-label="User account"
-            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[12.5px] font-medium text-[#4B5563] hover:bg-[#F9FAFB] hover:text-[#111827] transition-colors whitespace-nowrap"
+            title={collapsed ? 'User Account' : undefined}
+            className={`w-full flex items-center rounded-lg text-[12.5px] font-medium text-[#4B5563] hover:bg-[#F9FAFB] hover:text-[#111827] transition-colors whitespace-nowrap ${
+              collapsed ? 'justify-center px-2 py-2' : 'gap-2.5 px-2.5 py-2'
+            }`}
           >
             <span className="w-6 h-6 rounded-full bg-[#F3F4F6] border border-[#E5E7EB] flex items-center justify-center shrink-0">
               <User className="w-3.5 h-3.5 text-[#6B7280]" />
             </span>
-            <span className="truncate">User Account</span>
+            {!collapsed && <span className="truncate">User Account</span>}
           </button>
         </div>
       </div>

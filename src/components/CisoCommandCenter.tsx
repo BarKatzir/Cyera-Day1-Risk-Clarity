@@ -118,10 +118,18 @@ export function CisoCommandCenter({
             </span>
           </div>
 
-          <div className="flex items-center gap-3">
-            <span className="text-[12px] text-[#D8B4FE] font-mono tabular-nums">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="text-[12px] text-[#D8B4FE] font-mono tabular-nums mr-1">
               {pools.exploitation}% Highest-Risk / {pools.exploration}% Spot-Check / {pools.override}% Pinned ({pinnedScopes.length}/{MAX_PINNED_SCOPES})
             </span>
+            <button
+              type="button"
+              onClick={() => onNavigate('brief')}
+              className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 text-[12px] font-medium text-[#E9D5FF] transition-colors whitespace-nowrap inline-flex items-center gap-1"
+            >
+              <span>Day-1 Brief Report</span>
+              <ArrowRight className="w-3 h-3" />
+            </button>
             <button
               type="button"
               onClick={onOpenPinModal}
@@ -255,7 +263,7 @@ export function CisoCommandCenter({
               onClick={() => onNavigate('queue')}
               className="text-[12.5px] font-medium text-[#6D28D9] hover:text-[#5B21B6] inline-flex items-center gap-1 whitespace-nowrap shrink-0"
             >
-              <span>Inspect Queue</span>
+              <span>Open Decision Queue</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>

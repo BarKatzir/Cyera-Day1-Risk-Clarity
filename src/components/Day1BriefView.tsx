@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Copy,
   Database,
+  Info,
   Radar,
   ShieldCheck,
   Sparkles,
@@ -41,6 +42,11 @@ export function Day1BriefView({
   onOpenPinModal,
 }: Day1BriefViewProps) {
   const [copied, setCopied] = useState(false);
+  const [hoveredTooltip, setHoveredTooltip] = useState<'exposure' | 'addressed' | null>(null);
+  const [pinnedTooltip, setPinnedTooltip] = useState<'exposure' | 'addressed' | null>(null);
+
+  const isExposureOpen = hoveredTooltip === 'exposure' || pinnedTooltip === 'exposure';
+  const isAddressedOpen = hoveredTooltip === 'addressed' || pinnedTooltip === 'addressed';
 
   const states = datastores.map((store) => ({
     store,
@@ -113,8 +119,8 @@ export function Day1BriefView({
 
   const boardMemoText = `EXECUTIVE DATA RISK BRIEF — DAY 1 (HOUR ${metrics.hour}/24)
 1. What Matters for the Board
-• Verified now: ${metrics.verifiedToxicCount} confirmed toxic stores (~$${baseBlastRadiusM}M estimated breach exposure).
-• Risk Addressed: ${activeMitigations} ticket/remediation actions taken (${metrics.actionRatePct}% action rate, ~$${reducedBlastRadiusM}M exposure addressed).
+• Verified now: ${metrics.verifiedToxicCount} confirmed toxic stores (~$${baseBlastRadiusM}M est. breach benchmark @ $680K/store).
+• Risk Addressed: ${activeMitigations} of ${metrics.verifiedToxicCount} verified stores ticketed/locked (${metrics.actionRatePct}% action rate, ~$${reducedBlastRadiusM}M est. exposure addressed).
 • Time-to-Visibility: ${metrics.hour <= 2 ? '2 hrs' : `${metrics.timeToFirstCriticalHrs} hrs`} vs. 14-day blind FIFO scan.
 • Compliance Status: PCI-DSS, HIPAA, and FinPay M&A scopes prioritized with read-replica guardrails active.
 
@@ -137,7 +143,7 @@ export function Day1BriefView({
         <div className="flex flex-wrap items-start justify-between gap-4 pb-5 border-b border-[#F3F4F6]">
           <div className="max-w-2xl">
             <div className="text-[12px] font-medium text-[#6D28D9]">
-              Executive Readout · Hour {metrics.hour} Snapshot
+              Reports / Day-1 Executive Brief · Hour {metrics.hour} Snapshot
             </div>
             <h2 className="text-[20px] font-semibold text-[#111827] tracking-tight mt-1">
               Day-1 Executive Risk &amp; Compliance Brief
@@ -147,7 +153,15 @@ export function Day1BriefView({
             </p>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => onNavigate('command')}
+              className="text-[12.5px] font-medium text-[#6D28D9] hover:text-[#5B21B6] inline-flex items-center gap-1 px-2 py-2 whitespace-nowrap"
+            >
+              <span>View Live Command Center</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
             <button
               type="button"
               onClick={onOpenPinModal}
@@ -177,24 +191,87 @@ export function Day1BriefView({
 
         {/* 4 Business Value KPIs */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-5">
-          <div className="p-4 rounded-xl bg-[#FAFAFB] border border-[#E5E7EB]">
-            <div className="text-[12px] text-[#6B7280]">Exposure Verified Now</div>
+          <div className="p-4 rounded-xl bg-[#FAFAFB] border border-[#E5E7EB] relative">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[12px] text-[#6B7280]">Exposure Verified Now</span>
+              <button
+                type="button"
+                aria-label="Explain Exposure Verified Now"
+                aria-expanded={isExposureOpen}
+                onMouseEnter={() => setHoveredTooltip('exposure')}
+                onMouseLeave={() => setHoveredTooltip((t) => (t === 'exposure' ? null : t))}
+                onFocus={() => setHoveredTooltip('exposure')}
+                onBlur={() => {
+                  setHoveredTooltip((t) => (t === 'exposure' ? null : t));
+                  setPinnedTooltip((t) => (t === 'exposure' ? null : t));
+                }}
+                onClick={() => setPinnedTooltip((t) => (t === 'exposure' ? null : 'exposure'))}
+                className="p-1 -m-1 rounded-md text-[#6B7280] hover:text-[#6D28D9] hover:bg-[#EDE9FE]/60 transition-colors"
+              >
+                <Info className="w-3.5 h-3.5" />
+              </button>
+            </div>
             <div className="text-[26px] font-semibold font-mono tabular-nums text-[#111827] mt-1">
               ${baseBlastRadiusM}M
             </div>
             <div className="text-[12px] text-[#4B5563] mt-1">
-              Across {metrics.verifiedToxicCount} verified toxic stores
+              {metrics.verifiedToxicCount} verified stores × $680K est. cost
             </div>
+            {isExposureOpen && (
+              <div
+                role="tooltip"
+                className="absolute left-0 top-full mt-2 z-30 w-72 rounded-xl bg-[#16072B] text-white border border-[#4C1D95] shadow-xl p-3 text-[12px] leading-relaxed"
+              >
+                <div className="font-semibold text-[#DDD6FE] mb-1">
+                  Estimated Breach Exposure Model
+                </div>
+                Counts only content-verified toxic stores multiplied by a configurable{' '}
+                <span className="font-mono text-[#86EFAC]">$680K</span> average incident
+                benchmark ({metrics.verifiedToxicCount} × $680K = ${baseBlastRadiusM}M). Excludes
+                unverified Metadata Map guesses.
+              </div>
+            )}
           </div>
 
-          <div className="p-4 rounded-xl bg-[#FAFAFB] border border-[#E5E7EB]">
-            <div className="text-[12px] text-[#6B7280]">Immediate Risk Addressed</div>
+          <div className="p-4 rounded-xl bg-[#FAFAFB] border border-[#E5E7EB] relative">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[12px] text-[#6B7280]">Immediate Risk Addressed</span>
+              <button
+                type="button"
+                aria-label="Explain Immediate Risk Addressed"
+                aria-expanded={isAddressedOpen}
+                onMouseEnter={() => setHoveredTooltip('addressed')}
+                onMouseLeave={() => setHoveredTooltip((t) => (t === 'addressed' ? null : t))}
+                onFocus={() => setHoveredTooltip('addressed')}
+                onBlur={() => {
+                  setHoveredTooltip((t) => (t === 'addressed' ? null : t));
+                  setPinnedTooltip((t) => (t === 'addressed' ? null : t));
+                }}
+                onClick={() => setPinnedTooltip((t) => (t === 'addressed' ? null : 'addressed'))}
+                className="p-1 -m-1 rounded-md text-[#6B7280] hover:text-[#6D28D9] hover:bg-[#EDE9FE]/60 transition-colors"
+              >
+                <Info className="w-3.5 h-3.5" />
+              </button>
+            </div>
             <div className="text-[26px] font-semibold font-mono tabular-nums text-[#059669] mt-1">
               ${reducedBlastRadiusM}M
             </div>
             <div className="text-[12px] text-[#4B5563] mt-1">
-              {activeMitigations} ticket/remediation actions ({metrics.actionRatePct}% rate)
+              {activeMitigations} of {metrics.verifiedToxicCount} ticketed or locked ({metrics.actionRatePct}%)
             </div>
+            {isAddressedOpen && (
+              <div
+                role="tooltip"
+                className="absolute left-0 top-full mt-2 z-30 w-72 rounded-xl bg-[#16072B] text-white border border-[#4C1D95] shadow-xl p-3 text-[12px] leading-relaxed"
+              >
+                <div className="font-semibold text-[#DDD6FE] mb-1">
+                  Active Mitigation Progress
+                </div>
+                Exposure tied to verified stores that already have an open Jira/ServiceNow ticket
+                or direct access lock ({activeMitigations} × $680K = ${reducedBlastRadiusM}M).
+                Measures action taken, not final closure.
+              </div>
+            )}
           </div>
 
           <div className="p-4 rounded-xl bg-[#FAFAFB] border border-[#E5E7EB]">

@@ -714,7 +714,7 @@ export const PRESENTER_NOTES: PresenterSlideNote[] = [
     title: 'Hour 12: Shows What We Verified, Guessed, and Deferred',
     deckRef: 'Slides 7, 12, 13 · Hour 12',
     hypothesis: 'Reserving 10% for Spot-Check sampling answers "What about the 320,000 stores you haven\'t looked at yet?"',
-    say: 'At Hour 12: 27 Verified now (all 27 inspectable below), 17 Likely not verified, and ±4.2% Uncertainty on unscanned estate. Set Spot-Check to 0% in the Queue tab to watch unscanned uncertainty jump above ±15%.',
+    say: 'At Hour 12: 27 Verified now (all 27 inspectable below), 18 Likely not verified, and ±4.2% Uncertainty on unscanned estate. Set Spot-Check to 0% in Decision Queue to watch unscanned uncertainty jump above ±15%.',
     lookFor: [
       'All 27 Verified now findings drill down 1-to-1 into the Evidence Drawer.',
       'Clear split between Micro-Sampled triage and Full-Depth Verified.',
@@ -728,7 +728,7 @@ export const PRESENTER_NOTES: PresenterSlideNote[] = [
     hypothesis: '10% Spot-Check probes across private and untagged accounts catch mislabeled dev buckets and promote sibling stores automatically.',
     say: 'A bucket tagged env=dev scored only 41/100 in metadata. The 10% Spot-Check pool sampled it, found 410K US SSNs, and promoted 14 sibling Terraform stores into Highest-Risk First.',
     lookFor: [
-      'Spot-Check Promotion drivers in the Adaptive Queue.',
+      'Spot-Check Promotion drivers in the Decision Queue.',
       'Large-Store Cap preventing a 142M-object lake from starving smaller stores.',
     ],
   },
@@ -738,10 +738,10 @@ export const PRESENTER_NOTES: PresenterSlideNote[] = [
     title: 'Hour 24: Executive Brief & >65% Action Rate',
     deckRef: 'Slides 16, 17, 19, 20 · Hour 24',
     hypothesis: 'Within 24 hours, >80% of eventual toxic exposures are found and >65% routed for action while full-depth scans continue in the background.',
-    say: 'By Hour 24, the CISO has 45 Verified now findings, active Jira/ServiceNow routing above the 65% target, and bounded uncertainty on the remaining Day 2+ estate.',
+    say: 'By Hour 24, the CISO has 45 Verified now findings, active Jira/ServiceNow routing above the 65% target, and a Day-1 Executive Brief ready in Reports.',
     lookFor: [
       'Day-1 Recall > 80% and Action Rate clearing > 65%.',
-      'Plain-language Executive Brief showing compliance status and explicit coverage assumptions.',
+      'Reports -> Day-1 Executive Brief showing compliance status and coverage assumptions.',
     ],
   },
 ];

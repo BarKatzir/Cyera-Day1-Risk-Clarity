@@ -44,7 +44,7 @@ export function WorkspaceHeader({
       <div className="flex items-center justify-between gap-6">
         <div className="min-w-0">
           <h1 className="text-[18px] font-semibold text-[#111827] tracking-tight truncate">
-            Adaptive Discovery &amp; Day-1 Risk Command
+            Day-1 Risk Command Center
           </h1>
           <p className="text-[12.5px] text-[#6B7280] mt-0.5 truncate">
             {metrics.phaseLabel} · {metrics.metadataMappedStores.toLocaleString()} /{' '}
@@ -53,7 +53,7 @@ export function WorkspaceHeader({
         </div>
 
         <div className="flex items-center gap-3 shrink-0">
-          {/* Persona Toggle (shown only on Risk Command & Adaptive Queue) */}
+          {/* Persona Toggle (shown only on Command Center & Decision Queue) */}
           {showPersonaSwitch && (
             <div
               role="group"
@@ -80,7 +80,7 @@ export function WorkspaceHeader({
                     : 'text-[#6B7280] hover:text-[#111827]'
                 }`}
               >
-                SecOps Queue
+                Decision Queue
               </button>
             </div>
           )}

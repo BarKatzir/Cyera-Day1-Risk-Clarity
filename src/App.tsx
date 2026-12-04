@@ -53,6 +53,7 @@ export default function App() {
   const [selectedStore, setSelectedStore] = useState<DatastoreItem | null>(null);
   const [pinModalOpen, setPinModalOpen] = useState<boolean>(false);
   const [presenterOpen, setPresenterOpen] = useState<boolean>(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
   const [events, setEvents] = useState<AuditEvent[]>([]);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
@@ -182,7 +183,7 @@ export default function App() {
   const handleChangePersona = (next: PersonaMode) => {
     setPersona(next);
     setActiveNav(next === 'ciso' ? 'command' : 'queue');
-    logEvent('persona_switched', next === 'ciso' ? 'CISO View' : 'SecOps Queue');
+    logEvent('persona_switched', next === 'ciso' ? 'CISO View' : 'Decision Queue');
   };
 
   const handleChangePools = (next: PoolAllocation) => {
@@ -313,6 +314,8 @@ export default function App() {
             if (nav === 'command') setPersona('ciso');
             if (nav === 'queue') setPersona('practitioner');
           }}
+          collapsed={sidebarCollapsed}
+          onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
           presenterOpen={presenterOpen}
           onTogglePresenter={() => setPresenterOpen((v) => !v)}
           onReset={handleReset}
@@ -326,11 +329,11 @@ export default function App() {
         <div className="flex items-center gap-1">
           {(
             [
-              ['command', 'Command'],
-              ['queue', 'Queue'],
+              ['command', 'Command Center'],
+              ['queue', 'Decision Queue'],
               ['datastores', 'Datastores'],
-              ['dataclasses', 'Classes'],
-              ['brief', 'Brief'],
+              ['dataclasses', 'Data Classes'],
+              ['brief', 'Reports'],
               ['connectors', 'Connectors'],
             ] as [NavView, string][]
           ).map(([id, label]) => (
@@ -485,7 +488,9 @@ export default function App() {
       {toastMsg && (
         <div
           role="status"
-          className="fixed bottom-5 left-6 lg:left-[252px] z-50 px-4 py-2.5 rounded-xl bg-[#16072B] text-white text-[13px] font-medium shadow-lg border border-[#4C1D95]"
+          className={`fixed bottom-5 left-6 z-50 px-4 py-2.5 rounded-xl bg-[#16072B] text-white text-[13px] font-medium shadow-lg border border-[#4C1D95] transition-all ${
+            sidebarCollapsed ? 'lg:left-[96px]' : 'lg:left-[252px]'
+          }`}
         >
           {toastMsg}
         </div>
