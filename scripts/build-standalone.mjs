@@ -39,6 +39,10 @@ const bundleResult = await esbuild.build({
   },
   loader: {
     '.css': 'empty',
+    '.jpg': 'dataurl',
+    '.jpeg': 'dataurl',
+    '.png': 'dataurl',
+    '.webp': 'dataurl',
   },
   alias: {
     '@': rootDir,
@@ -60,12 +64,12 @@ const htmlWithoutEntry = templateHtml.replace(
 
 const htmlWithStyles = htmlWithoutEntry.replace(
   '</head>',
-  `    <style>\n${compiledCss}\n    </style>\n  </head>`
+  () => `    <style>\n${compiledCss}\n    </style>\n  </head>`
 );
 
 const standaloneHtml = htmlWithStyles.replace(
   '</body>',
-  `    <script>\n${safeJs}\n    </script>\n  </body>`
+  () => `    <script>\n${safeJs}\n    </script>\n  </body>`
 );
 
 const outFile = path.join(rootDir, 'public', 'cyera-day1-prototype.html');

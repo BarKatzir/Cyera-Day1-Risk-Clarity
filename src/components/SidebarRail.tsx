@@ -10,10 +10,10 @@ import {
   Plug,
   Presentation,
   RotateCcw,
-  User,
 } from 'lucide-react';
 import { NavView } from '../types/cyera';
 import { CyeraMark } from './CyeraIcons';
+import userAvatarImg from '../assets/images/nerdy_user_avatar_1796400702897.jpg';
 
 interface SidebarRailProps {
   activeNav: NavView;
@@ -212,16 +212,19 @@ export function SidebarRail({
             type="button"
             onClick={onUserNotice}
             onMouseEnter={onUserNotice}
-            aria-label="User account"
-            title={collapsed ? 'User Account' : undefined}
-            className={`w-full flex items-center rounded-lg text-[12.5px] font-medium text-[#4B5563] hover:bg-[#F9FAFB] hover:text-[#111827] transition-colors whitespace-nowrap ${
-              collapsed ? 'justify-center px-2 py-2' : 'gap-2.5 px-2.5 py-2'
+            aria-label="Bar Katzir"
+            title={collapsed ? 'Bar Katzir' : undefined}
+            className={`w-full flex items-center rounded-lg text-[12.5px] font-medium text-[#111827] hover:bg-[#F9FAFB] transition-colors whitespace-nowrap ${
+              collapsed ? 'justify-center px-2 py-1.5' : 'gap-2.5 px-2.5 py-1.5'
             }`}
           >
-            <span className="w-6 h-6 rounded-full bg-[#F3F4F6] border border-[#E5E7EB] flex items-center justify-center shrink-0">
-              <User className="w-3.5 h-3.5 text-[#6B7280]" />
-            </span>
-            {!collapsed && <span className="truncate">User Account</span>}
+            <img
+              src={userAvatarImg}
+              alt="Bar Katzir"
+              referrerPolicy="no-referrer"
+              className="w-7 h-7 rounded-full object-cover border border-[#E5E7EB] shrink-0"
+            />
+            {!collapsed && <span className="truncate">Bar Katzir</span>}
           </button>
         </div>
       </div>
