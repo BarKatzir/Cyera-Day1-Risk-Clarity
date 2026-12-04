@@ -31,14 +31,12 @@ import {
   ItsmTicketRecord,
   NavView,
   PermissionMode,
-  PersonaMode,
   PinnedScope,
   PoolAllocation,
 } from './types/cyera';
 
 export default function App() {
-  const [activeNav, setActiveNav] = useState<NavView>('command');
-  const [persona, setPersona] = useState<PersonaMode>('ciso');
+  const [activeNav, setActiveNav] = useState<NavView>('dashboard');
   const [hour, setHour] = useState<number>(12);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [pools, setPools] = useState<PoolAllocation>(DEFAULT_POOLS);
@@ -111,8 +109,7 @@ export default function App() {
     setItsmTickets(INITIAL_ITSM_TICKETS);
     setSelectedStore(null);
     setPinModalOpen(false);
-    setActiveNav('command');
-    setPersona('ciso');
+    setActiveNav('dashboard');
     logEvent('simulation_reset', 'Hour 12 · 85/10/5 default');
     showToast('Simulation reset to Hour 12 default posture.');
   }, [logEvent, showToast]);
@@ -125,19 +122,15 @@ export default function App() {
       setHour(note.hour);
       if (step === 3) {
         setPools(DEFAULT_POOLS);
-        setActiveNav('command');
-        setPersona('ciso');
+        setActiveNav('dashboard');
       } else if (step === 4) {
         setCanaryPromoted(true);
         setActiveNav('queue');
-        setPersona('practitioner');
       } else if (step === 5) {
         setCanaryPromoted(true);
-        setActiveNav('brief');
-        setPersona('ciso');
+        setActiveNav('dashboard');
       } else {
-        setActiveNav('command');
-        setPersona('ciso');
+        setActiveNav('dashboard');
       }
       logEvent('scene_jump', `Scene ${step} (Hour ${note.hour})`);
     },
@@ -180,11 +173,13 @@ export default function App() {
     [hour, pools, pinnedScopes, canaryPromoted, ticketedIds, remediatedIds]
   );
 
-  const handleChangePersona = (next: PersonaMode) => {
-    setPersona(next);
-    setActiveNav(next === 'ciso' ? 'command' : 'queue');
-    logEvent('persona_switched', next === 'ciso' ? 'CISO View' : 'Decision Queue');
-  };
+  const handleSelectNav = useCallback(
+    (nav: NavView) => {
+      setActiveNav(nav);
+      logEvent('nav_switched', nav);
+    },
+    [logEvent]
+  );
 
   const handleChangePools = (next: PoolAllocation) => {
     setPools(next);
@@ -309,11 +304,7 @@ export default function App() {
       <div className="hidden lg:flex lg:sticky lg:top-0 lg:h-screen shrink-0">
         <SidebarRail
           activeNav={activeNav}
-          onSelectNav={(nav) => {
-            setActiveNav(nav);
-            if (nav === 'command') setPersona('ciso');
-            if (nav === 'queue') setPersona('practitioner');
-          }}
+          onSelectNav={handleSelectNav}
           collapsed={sidebarCollapsed}
           onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
           presenterOpen={presenterOpen}
@@ -329,18 +320,18 @@ export default function App() {
         <div className="flex items-center gap-1">
           {(
             [
+              ['dashboard', 'Dashboard'],
               ['command', 'Command Center'],
               ['queue', 'Decision Queue'],
               ['datastores', 'Datastores'],
               ['dataclasses', 'Data Classes'],
-              ['brief', 'Reports'],
               ['connectors', 'Connectors'],
             ] as [NavView, string][]
           ).map(([id, label]) => (
             <button
               key={id}
               type="button"
-              onClick={() => setActiveNav(id)}
+              onClick={() => handleSelectNav(id)}
               className={`px-2.5 py-1 rounded-md text-[12px] font-medium whitespace-nowrap ${
                 activeNav === id
                   ? 'bg-[#F5F3FF] text-[#5B21B6]'
@@ -356,6 +347,8 @@ export default function App() {
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col min-h-screen">
         <WorkspaceHeader
+          activeNav={activeNav}
+          onSelectNav={handleSelectNav}
           metrics={metrics}
           hour={hour}
           onChangeHour={(h) => {
@@ -364,15 +357,27 @@ export default function App() {
           }}
           isPlaying={isPlaying}
           onTogglePlay={handleTogglePlay}
-          persona={persona}
-          onChangePersona={handleChangePersona}
-          showPersonaSwitch={activeNav === 'command' || activeNav === 'queue'}
           onOpenPinModal={() => setPinModalOpen(true)}
           pinnedCount={pinnedScopes.length}
           maxPins={MAX_PINNED_SCOPES}
         />
 
         <main className="flex-1 px-6 py-6 max-w-[1380px] w-full mx-auto">
+          {activeNav === 'dashboard' && (
+            <Day1BriefView
+              metrics={metrics}
+              pools={pools}
+              pinnedScopes={pinnedScopes}
+              canaryPromoted={canaryPromoted}
+              datastores={DATASTORES}
+              ticketedIds={ticketedIds}
+              remediatedIds={remediatedIds}
+              onSelectStore={setSelectedStore}
+              onNavigate={handleSelectNav}
+              onOpenPinModal={() => setPinModalOpen(true)}
+            />
+          )}
+
           {activeNav === 'command' && (
             <CisoCommandCenter
               metrics={metrics}
@@ -383,7 +388,7 @@ export default function App() {
               ticketedIds={ticketedIds}
               remediatedIds={remediatedIds}
               onSelectStore={setSelectedStore}
-              onNavigate={setActiveNav}
+              onNavigate={handleSelectNav}
               onOpenPinModal={() => setPinModalOpen(true)}
             />
           )}
@@ -418,20 +423,6 @@ export default function App() {
 
           {activeNav === 'dataclasses' && (
             <DataClassesView metrics={metrics} dataClasses={DATA_CLASSES} />
-          )}
-
-          {activeNav === 'brief' && (
-            <Day1BriefView
-              metrics={metrics}
-              pools={pools}
-              pinnedScopes={pinnedScopes}
-              canaryPromoted={canaryPromoted}
-              datastores={DATASTORES}
-              ticketedIds={ticketedIds}
-              remediatedIds={remediatedIds}
-              onNavigate={setActiveNav}
-              onOpenPinModal={() => setPinModalOpen(true)}
-            />
           )}
 
           {activeNav === 'connectors' && (

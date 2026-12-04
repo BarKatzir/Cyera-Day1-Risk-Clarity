@@ -1,11 +1,11 @@
 export type PersonaMode = 'ciso' | 'practitioner';
 
 export type NavView =
+  | 'dashboard'
   | 'command'
   | 'queue'
   | 'datastores'
   | 'dataclasses'
-  | 'brief'
   | 'connectors';
 
 export type WorkerPool = 'exploitation' | 'exploration' | 'override';

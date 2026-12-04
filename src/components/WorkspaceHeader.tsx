@@ -1,16 +1,15 @@
 import React from 'react';
 import { Clock, Pause, Play, Pin } from 'lucide-react';
-import { Day1Metrics, PersonaMode } from '../types/cyera';
+import { Day1Metrics, NavView } from '../types/cyera';
 
 interface WorkspaceHeaderProps {
+  activeNav: NavView;
+  onSelectNav: (nav: NavView) => void;
   metrics: Day1Metrics;
   hour: number;
   onChangeHour: (hour: number) => void;
   isPlaying: boolean;
   onTogglePlay: () => void;
-  persona: PersonaMode;
-  onChangePersona: (persona: PersonaMode) => void;
-  showPersonaSwitch: boolean;
   onOpenPinModal: () => void;
   pinnedCount: number;
   maxPins: number;
@@ -26,62 +25,88 @@ const HOUR_STOPS = [
 ];
 
 export function WorkspaceHeader({
+  activeNav,
+  onSelectNav,
   metrics,
   hour,
   onChangeHour,
   isPlaying,
   onTogglePlay,
-  persona,
-  onChangePersona,
-  showPersonaSwitch,
   onOpenPinModal,
   pinnedCount,
   maxPins,
 }: WorkspaceHeaderProps) {
+  const showViewSwitcher =
+    activeNav === 'dashboard' || activeNav === 'command' || activeNav === 'queue';
+
+  const headerMeta: Record<NavView, { title: string; subtitle: string }> = {
+    dashboard: {
+      title: 'Day-1 Executive Dashboard',
+      subtitle: `Board & CISO Brief · ${metrics.phaseLabel} · ${metrics.metadataMappedStores.toLocaleString()} / ${metrics.totalEstateStores.toLocaleString()} stores mapped`,
+    },
+    command: {
+      title: 'Day-1 Risk Command Center',
+      subtitle: `Operational Triage & Remediation · ${metrics.phaseLabel}`,
+    },
+    queue: {
+      title: 'Decision Queue',
+      subtitle: '85/10/5 Worker Prioritization & Production Guardrails',
+    },
+    datastores: {
+      title: 'Datastores Inventory',
+      subtitle: `${metrics.metadataMappedStores.toLocaleString()} / ${metrics.totalEstateStores.toLocaleString()} stores mapped across cloud, SaaS, and warehouses`,
+    },
+    dataclasses: {
+      title: 'Data Classes',
+      subtitle: 'Verified PII, PCI, PHI, IP, and credential exposure breakdown',
+    },
+    connectors: {
+      title: 'Connectors & ITSM',
+      subtitle: 'Estate discovery permissions and Jira / ServiceNow ticket routing',
+    },
+  };
+
+  const { title, subtitle } = headerMeta[activeNav];
+
   return (
     <header className="bg-white border-b border-[#E5E7EB] px-6 py-3 shrink-0">
-      {/* Top Bar Contract: Brand/Context — Concise controls — Primary CTA */}
+      {/* Top Bar Contract: Context Title — Concise View Switcher — Primary CTA */}
       <div className="flex items-center justify-between gap-6">
         <div className="min-w-0">
           <h1 className="text-[18px] font-semibold text-[#111827] tracking-tight truncate">
-            Day-1 Risk Command Center
+            {title}
           </h1>
-          <p className="text-[12.5px] text-[#6B7280] mt-0.5 truncate">
-            {metrics.phaseLabel} · {metrics.metadataMappedStores.toLocaleString()} /{' '}
-            {metrics.totalEstateStores.toLocaleString()} stores mapped
-          </p>
+          <p className="text-[12.5px] text-[#6B7280] mt-0.5 truncate">{subtitle}</p>
         </div>
 
         <div className="flex items-center gap-3 shrink-0">
-          {/* Persona Toggle (shown only on Command Center & Decision Queue) */}
-          {showPersonaSwitch && (
+          {showViewSwitcher && (
             <div
               role="group"
-              aria-label="Persona workspace view"
+              aria-label="Workspace view switcher"
               className="flex items-center bg-[#F3F4F6] p-1 rounded-lg border border-[#E5E7EB]"
             >
-              <button
-                type="button"
-                onClick={() => onChangePersona('ciso')}
-                className={`px-3 py-1.5 text-[12px] font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
-                  persona === 'ciso'
-                    ? 'bg-white text-[#111827] shadow-xs'
-                    : 'text-[#6B7280] hover:text-[#111827]'
-                }`}
-              >
-                CISO View
-              </button>
-              <button
-                type="button"
-                onClick={() => onChangePersona('practitioner')}
-                className={`px-3 py-1.5 text-[12px] font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
-                  persona === 'practitioner'
-                    ? 'bg-white text-[#111827] shadow-xs'
-                    : 'text-[#6B7280] hover:text-[#111827]'
-                }`}
-              >
-                Decision Queue
-              </button>
+              {(
+                [
+                  ['dashboard', 'Dashboard'],
+                  ['command', 'Command Center'],
+                  ['queue', 'Decision Queue'],
+                ] as [NavView, string][]
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => onSelectNav(id)}
+                  aria-pressed={activeNav === id}
+                  className={`px-3 py-1.5 text-[12px] font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                    activeNav === id
+                      ? 'bg-white text-[#111827] shadow-xs'
+                      : 'text-[#6B7280] hover:text-[#111827]'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
           )}
 

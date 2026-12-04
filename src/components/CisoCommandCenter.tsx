@@ -15,7 +15,7 @@ import {
   PinnedScope,
   PoolAllocation,
 } from '../types/cyera';
-import { CyeraWordmark, EngineTile } from './CyeraIcons';
+import { EngineTile } from './CyeraIcons';
 
 interface CisoCommandCenterProps {
   metrics: Day1Metrics;
@@ -68,11 +68,6 @@ export function CisoCommandCenter({
             (scan.method === 'Metadata-Only' || scan.method === 'Queued')
         );
 
-  const notYetLookedAtCount = Math.max(
-    0,
-    metrics.totalEstateStores - metrics.contentSampledStores
-  );
-
   const visibleVerified = showAllVerified
     ? verifiedToxicStores
     : verifiedToxicStores.slice(0, 9);
@@ -82,7 +77,7 @@ export function CisoCommandCenter({
     : predictedHotspots.slice(0, 4);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Coverage notice if Spot-Check or Customer-Pinned capacity drops to 0% */}
       {metrics.blindSpotWarning && (
         <div
@@ -104,150 +99,67 @@ export function CisoCommandCenter({
         </div>
       )}
 
-      {/* Executive Day-1 Posture Card */}
+      {/* Compact Operational Dispatch Bar (executive posture widget now lives on Dashboard) */}
       <section
-        aria-label="Live executive posture"
-        className="rounded-2xl bg-[#16072B] text-white border border-[#3B1768] p-6 shadow-sm"
+        aria-label="Operational queue summary"
+        className="bg-white border border-[#E5E7EB] rounded-xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-4"
       >
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
-          <div className="flex items-center gap-4">
-            <CyeraWordmark dark />
-            <span className="text-white/25" aria-hidden="true">|</span>
-            <span className="text-[12.5px] font-mono tracking-tight text-[#C4B5FD]">
-              Hour {metrics.hour} · Day-1 Posture
-            </span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="text-[12px] text-[#D8B4FE] font-mono tabular-nums mr-1">
-              {pools.exploitation}% Highest-Risk / {pools.exploration}% Spot-Check / {pools.override}% Pinned ({pinnedScopes.length}/{MAX_PINNED_SCOPES})
-            </span>
-            <button
-              type="button"
-              onClick={() => onNavigate('brief')}
-              className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 text-[12px] font-medium text-[#E9D5FF] transition-colors whitespace-nowrap inline-flex items-center gap-1"
-            >
-              <span>Day-1 Brief Report</span>
-              <ArrowRight className="w-3 h-3" />
-            </button>
-            <button
-              type="button"
-              onClick={onOpenPinModal}
-              className="px-3 py-1.5 rounded-lg bg-[#2E1065] hover:bg-[#3B1768] border border-[#5B21B6] text-[12px] font-medium text-white transition-colors whitespace-nowrap"
-            >
-              Pin Scope to Fast Lane
-            </button>
-          </div>
-        </div>
-
-        {/* Fewer, Bigger Numbers: Verified now / Likely, not verified / Not yet looked at */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
-          <div className="rounded-xl bg-[#240E42] border border-[#4C1D95]/70 px-5 py-4">
-            <div className="text-[36px] font-semibold font-mono tabular-nums leading-none text-white">
+        <div className="flex flex-wrap items-center gap-4 text-[13px]">
+          <span className="font-semibold text-[#111827]">
+            Hour {metrics.hour} Active Triage
+          </span>
+          <span className="text-[#D1D5DB]" aria-hidden="true">
+            |
+          </span>
+          <span className="text-[#4B5563]">
+            Verified:{' '}
+            <strong className="font-mono tabular-nums text-[#111827]">
               {metrics.verifiedToxicCount}
-            </div>
-            <div className="text-[13.5px] font-medium text-[#DDD6FE] mt-2">
-              Verified now
-            </div>
-            <div className="text-[12px] text-[#A78BFA] mt-0.5">
-              Confirmed toxic data + exposure path
-            </div>
-          </div>
-
-          <div className="rounded-xl bg-[#240E42] border border-[#4C1D95]/70 px-5 py-4">
-            <div className="text-[36px] font-semibold font-mono tabular-nums leading-none text-[#FDE68A]">
+            </strong>
+          </span>
+          <span aria-hidden="true" className="text-[#D1D5DB]">
+            ·
+          </span>
+          <span className="text-[#4B5563]">
+            Pending slice:{' '}
+            <strong className="font-mono tabular-nums text-[#92400E]">
               {metrics.predictedHotspotsCount}
-            </div>
-            <div className="text-[13.5px] font-medium text-[#DDD6FE] mt-2">
-              Likely, not verified
-            </div>
-            <div className="text-[12px] text-[#A78BFA] mt-0.5">
-              Flagged by Metadata Map; awaiting content check
-            </div>
-          </div>
-
-          <div className="rounded-xl bg-[#240E42] border border-[#4C1D95]/70 px-5 py-4">
-            <div className="text-[36px] font-semibold font-mono tabular-nums leading-none text-[#C4B5FD]">
-              {notYetLookedAtCount.toLocaleString()}
-            </div>
-            <div className="text-[13.5px] font-medium text-[#DDD6FE] mt-2">
-              Not yet looked at
-            </div>
-            <div className="text-[12px] text-[#A78BFA] mt-0.5">
-              Remaining stores queued for Day 2+ deep scan
-            </div>
-          </div>
+            </strong>
+          </span>
+          <span aria-hidden="true" className="text-[#D1D5DB]">
+            ·
+          </span>
+          <span className="text-[#4B5563]">
+            Worker split:{' '}
+            <strong className="font-mono tabular-nums text-[#6D28D9]">
+              {pools.exploitation}/{pools.exploration}/{pools.override}
+            </strong>{' '}
+            ({pinnedScopes.length}/{MAX_PINNED_SCOPES} pinned)
+          </span>
         </div>
 
-        {/* Estate Verification Bar + Defined Uncertainty */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-4 border-t border-white/10 items-center">
-          <div className="lg:col-span-7 space-y-2.5">
-            <div className="flex items-center justify-between text-[12.5px]">
-              <span className="font-medium text-[#E9D5FF]">
-                High-Risk Estate Content Verification
-              </span>
-              <span className="font-mono tabular-nums font-semibold text-white">
-                {metrics.highExposureVerifiedPct}% verified · {metrics.day1RecallPct}% Day-1 recall
-              </span>
-            </div>
-            <div className="h-2.5 w-full rounded-full bg-[#2E1065] overflow-hidden flex">
-              <div
-                className="h-full bg-[#86EFAC] transition-all duration-300"
-                style={{ width: `${Math.min(100, metrics.highExposureVerifiedPct)}%` }}
-                title="Content-verified via micro-sampling or full-depth"
-              />
-              <div
-                className="h-full bg-[#8B5CF6]/70 transition-all duration-300"
-                style={{
-                  width: `${Math.max(0, Math.min(100 - metrics.highExposureVerifiedPct, metrics.hour >= 2 ? 100 - metrics.highExposureVerifiedPct : 0))}%`,
-                }}
-                title="Mapped via Metadata Map"
-              />
-            </div>
-            <div className="flex flex-wrap items-center gap-4 text-[11.5px] text-[#C4B5FD]">
-              <span>
-                Metadata Map:{' '}
-                <strong className="text-white font-mono tabular-nums">
-                  {metrics.metadataMappedStores.toLocaleString()}
-                </strong>
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>
-                Content-sampled:{' '}
-                <strong className="text-white font-mono tabular-nums">
-                  {metrics.contentSampledStores.toLocaleString()}
-                </strong>
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>
-                Action rate:{' '}
-                <strong className="text-[#86EFAC] font-mono tabular-nums">
-                  {metrics.actionRatePct}%
-                </strong>
-              </span>
-            </div>
-          </div>
-
-          <div className="lg:col-span-5 text-[12.5px] text-[#DDD6FE] space-y-1 lg:border-l lg:border-white/10 lg:pl-5">
-            <div className="flex items-baseline justify-between gap-2">
-              <span className="font-semibold text-white">Uncertainty on unscanned estate</span>
-              <span className="font-mono tabular-nums text-[18px] font-semibold text-[#86EFAC]">
-                ±{metrics.residualBoundPct}%
-              </span>
-            </div>
-            <p className="text-[#C4B5FD] leading-relaxed">
-              Shows what we verified, what we guessed, and what we haven&apos;t looked at yet.{' '}
-              {pools.exploration > 0
-                ? `Bounds the max % of unscanned stores likely holding hidden risk (${pools.exploration}% Spot-Check active).`
-                : 'Spot-Check is 0%, so risk on unscanned private stores is unbounded.'}
-            </p>
-          </div>
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => onNavigate('dashboard')}
+            className="text-[12.5px] font-medium text-[#6D28D9] hover:text-[#5B21B6] inline-flex items-center gap-1 whitespace-nowrap"
+          >
+            <span>Board Dashboard</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={onOpenPinModal}
+            className="px-3 py-1.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F9FAFB] text-[12px] font-medium text-[#111827] whitespace-nowrap"
+          >
+            Pin Scope to Fast Lane
+          </button>
         </div>
       </section>
 
-      {/* Two-Column Split: Verified now (1:1 drill-down) vs Scorecard & Likely, not verified */}
+      {/* Two-Column Operational Split: Verified now (1:1 drill-down) vs Scorecard & Likely, not verified */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Verified now drill-down (Left 7 cols) */}
+        {/* Verified now operational remediation list (Left 7 cols) */}
         <section className="lg:col-span-7 bg-white border border-[#E5E7EB] rounded-xl overflow-hidden">
           <div className="px-5 py-4 border-b border-[#F3F4F6] flex items-center justify-between gap-4">
             <div>
@@ -367,7 +279,7 @@ export function CisoCommandCenter({
           )}
         </section>
 
-        {/* Right 5 cols: Day-1 Scorecard & Likely, not verified */}
+        {/* Right 5 cols: Day-1 Outcome Metrics & Likely, not verified */}
         <section className="lg:col-span-5 space-y-5">
           <div className="bg-white border border-[#E5E7EB] rounded-xl overflow-hidden">
             <div className="px-5 py-4 border-b border-[#F3F4F6] flex items-center justify-between">

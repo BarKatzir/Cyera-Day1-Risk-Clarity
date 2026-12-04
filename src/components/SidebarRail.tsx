@@ -2,8 +2,8 @@ import React from 'react';
 import {
   Activity,
   Database,
-  FileBarChart2,
   Layers,
+  LayoutDashboard,
   ListChecks,
   PanelLeftClose,
   PanelLeftOpen,
@@ -33,8 +33,9 @@ interface NavGroup {
 
 const NAV_GROUPS: NavGroup[] = [
   {
-    label: 'Posture & Triage',
+    label: 'Executive & Operations',
     items: [
+      { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
       { id: 'command', label: 'Command Center', icon: Activity },
       { id: 'queue', label: 'Decision Queue', icon: ListChecks },
     ],
@@ -47,9 +48,8 @@ const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    label: 'Reports & Setup',
+    label: 'Setup',
     items: [
-      { id: 'brief', label: 'Reports', icon: FileBarChart2 },
       { id: 'connectors', label: 'Connectors', icon: Plug },
     ],
   },

@@ -738,10 +738,10 @@ export const PRESENTER_NOTES: PresenterSlideNote[] = [
     title: 'Hour 24: Executive Brief & >65% Action Rate',
     deckRef: 'Slides 16, 17, 19, 20 · Hour 24',
     hypothesis: 'Within 24 hours, >80% of eventual toxic exposures are found and >65% routed for action while full-depth scans continue in the background.',
-    say: 'By Hour 24, the CISO has 45 Verified now findings, active Jira/ServiceNow routing above the 65% target, and a Day-1 Executive Brief ready in Reports.',
+    say: 'By Hour 24, the CISO has 45 Verified now findings, active Jira/ServiceNow routing above the 65% target, and a Day-1 Executive Brief ready on the Dashboard.',
     lookFor: [
       'Day-1 Recall > 80% and Action Rate clearing > 65%.',
-      'Reports -> Day-1 Executive Brief showing compliance status and coverage assumptions.',
+      'Dashboard showing compliance status, posture metrics, and coverage assumptions.',
     ],
   },
 ];
