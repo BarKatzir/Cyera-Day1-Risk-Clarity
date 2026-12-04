@@ -70,8 +70,8 @@ export function PinScopeModal({
 
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
           <p className="text-[13px] text-[#4B5563]">
-            Elevate a strategic M&amp;A, crown-jewel, or compliance boundary into the dedicated 5%
-            Human Override Pool ({pinnedScopes.length}/{MAX_PINNED_SCOPES} active quota used).
+            Elevate a strategic M&amp;A, crown-jewel, or compliance boundary into the reserved 5%
+            Customer-Pinned lane ({pinnedScopes.length}/{MAX_PINNED_SCOPES} active quota used).
           </p>
 
           {available.length === 0 ? (

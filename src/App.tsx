@@ -218,8 +218,8 @@ export default function App() {
   const handleTriggerCanaryPromotion = () => {
     setCanaryPromoted(true);
     if (hour < 9) setHour(11);
-    logEvent('canary_promoted', 'tf-app-worker cohort -> 85% pool');
-    showToast('Canary hit! Promoted 14 sibling Terraform stores into the 85% priority queue.');
+    logEvent('spot_check_promoted', 'tf-app-worker cohort -> Highest-Risk First');
+    showToast('Spot-Check hit! Promoted 14 sibling Terraform stores into Highest-Risk First.');
   };
 
   const handleUpdateGuardrail = (id: string, patch: Partial<AccountGuardrail>) => {

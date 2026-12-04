@@ -37,8 +37,6 @@ export function Day1BriefView({
   pinnedScopes,
   canaryPromoted,
   datastores,
-  ticketedIds,
-  remediatedIds,
   onNavigate,
   onOpenPinModal,
 }: Day1BriefViewProps) {
@@ -51,51 +49,38 @@ export function Day1BriefView({
 
   const microSampledCount = states.filter((s) => s.scan.method === 'Micro-Sampled').length;
   const fullDepthCount = states.filter((s) => s.scan.method === 'Full-Depth Verified').length;
-  const unscannedStoresCount = Math.max(
+  const notYetLookedAtCount = Math.max(
     0,
     metrics.totalEstateStores - metrics.contentSampledStores
   );
 
-  // Business value computations derived from live simulation state
-  const uniqueUserActions = new Set([...ticketedIds, ...remediatedIds]).size;
-  const baselineActions = metrics.hour >= 12 ? 12 : metrics.hour >= 6 ? 4 : 0;
-  const activeMitigations = metrics.hour <= 2 ? 0 : Math.min(metrics.verifiedToxicCount, baselineActions + uniqueUserActions);
-  const baseBlastRadiusM = metrics.hour <= 2 ? 0 : Number((metrics.verifiedToxicCount * 0.68).toFixed(1));
-  const reducedBlastRadiusM = metrics.hour <= 2 ? 0 : Number((activeMitigations * 0.68).toFixed(1));
+  // Synced directly to simulation.ts actionsTakenCount (no drift across screens)
+  const activeMitigations = metrics.actionsTakenCount;
+  const baseBlastRadiusM =
+    metrics.hour <= 2 ? 0 : Number((metrics.verifiedToxicCount * 0.68).toFixed(1));
+  const reducedBlastRadiusM =
+    metrics.hour <= 2 ? 0 : Number((activeMitigations * 0.68).toFixed(1));
 
   const complianceDomains = [
     {
       framework: 'PCI-DSS 4.0',
       scope: 'Payments & Billing (S3 + Snowflake)',
-      status:
-        metrics.hour <= 2
-          ? 'Mapping Scope'
-          : remediatedIds.includes('ds-s3-billing')
-          ? 'Exposure Mitigated'
-          : '2 Toxic Findings Open',
-      tone:
-        metrics.hour <= 2
-          ? 'neutral'
-          : remediatedIds.includes('ds-s3-billing')
-          ? 'ok'
-          : 'warn',
+      status: metrics.hour <= 2 ? 'Mapping Scope' : 'Findings Verified',
+      tone: metrics.hour <= 2 ? 'neutral' : 'warn',
       evidence:
         metrics.hour <= 2
-          ? 'Control-plane ACL audit complete'
-          : '872.5K PANs verified via micro-sampling; Jira/S3 lock available',
+          ? 'Metadata Map ACL audit complete'
+          : '872.5K PANs verified via Highest-Risk First; Jira/S3 lock ready',
     },
     {
       framework: 'HIPAA Security Rule',
       scope: 'Healthcare Claims SMB & RDS',
-      status:
-        metrics.hour >= 8
-          ? 'Pinned · Verified'
-          : 'Queued in 5% Lane',
+      status: metrics.hour >= 8 ? 'Customer-Pinned · Verified' : 'Queued in 5% Lane',
       tone: metrics.hour >= 8 ? 'ok' : 'neutral',
       evidence:
         metrics.hour >= 8
-          ? '771.4K ICD-10 & SSN records scoped; ACL remediation queued'
-          : 'Scheduled for Hour 8 fast-lane sampling',
+          ? '771.4K ICD-10 & SSN records verified; ServiceNow ticket open'
+          : 'Scheduled for Hour 8 Customer-Pinned sampling',
     },
     {
       framework: 'M&A Day-1 Diligence',
@@ -103,7 +88,7 @@ export function Day1BriefView({
       status: pinnedScopes.some((p) => p.id === 'pin-finpay')
         ? metrics.hour >= 6
           ? 'Diligence Verified'
-          : 'In 5% Fast Lane'
+          : 'In 5% Pinned Lane'
         : 'Not Pinned',
       tone:
         pinnedScopes.some((p) => p.id === 'pin-finpay') && metrics.hour >= 6
@@ -112,12 +97,12 @@ export function Day1BriefView({
       evidence:
         metrics.hour >= 6
           ? '318.9K EU IBANs + RSA keys surfaced on PUBLIC role before close'
-          : 'Prioritized ahead of general estate backlog',
+          : 'Prioritized ahead of general estate queue',
     },
     {
       framework: 'Corporate IP & GDPR',
       scope: 'SharePoint, Box & EU Tenant',
-      status: metrics.hour >= 5 ? 'External Shares Flagged' : 'Control-Plane Mapped',
+      status: metrics.hour >= 5 ? 'External Shares Flagged' : 'Metadata Mapped',
       tone: metrics.hour >= 5 ? 'warn' : 'neutral',
       evidence:
         metrics.hour >= 5
@@ -126,17 +111,18 @@ export function Day1BriefView({
     },
   ];
 
-  const boardMemoText = `BOARD CYBERSECURITY & DATA RISK BRIEF — DAY 1 (HOUR ${metrics.hour}/24)
-1. Executive Posture & Business Impact
-• Estate Coverage: ${metrics.metadataMappedStores.toLocaleString()} / ${metrics.totalEstateStores.toLocaleString()} data stores inventoried (control-plane sweep complete in 2 hours vs. 14-day blind wait).
-• Material Risk Identified: ${metrics.verifiedToxicCount} verified toxic exposures (~$${baseBlastRadiusM}M estimated breach exposure) confirmed via payload sampling; ${activeMitigations} immediate remediation/ticket actions executed ($${reducedBlastRadiusM}M exposure addressed).
-• Compliance Readiness: PCI-DSS, HIPAA, and FinPay M&A diligence boundaries prioritized without production DB impact (read-replica & rate-limit guardrails active).
+  const boardMemoText = `EXECUTIVE DATA RISK BRIEF — DAY 1 (HOUR ${metrics.hour}/24)
+1. What Matters for the Board
+• Verified now: ${metrics.verifiedToxicCount} confirmed toxic stores (~$${baseBlastRadiusM}M estimated breach exposure).
+• Risk Addressed: ${activeMitigations} ticket/remediation actions taken (${metrics.actionRatePct}% action rate, ~$${reducedBlastRadiusM}M exposure addressed).
+• Time-to-Visibility: ${metrics.hour <= 2 ? '2 hrs' : `${metrics.timeToFirstCriticalHrs} hrs`} vs. 14-day blind FIFO scan.
+• Compliance Status: PCI-DSS, HIPAA, and FinPay M&A scopes prioritized with read-replica guardrails active.
 
-2. Discovery Confidence & Explicit Assumptions
-• What Was Inspected (100% Metadata): All ${metrics.totalEstateStores.toLocaleString()} stores evaluated for public ACLs, IAM breadth, cross-account trust, and naming signals.
-• What Was Sampled (${metrics.contentSampledStores.toLocaleString()} Stores): Top-exposure stores (${pools.exploitation}% pool) and pinned scopes (${pools.override}% pool) verified via stratified micro-sampling (>95% confidence). Micro-sampled findings accelerate triage; full-depth classification continues in the background.
-• Blind-Spot Bounding (${pools.exploration}% Canaries): Statistical canary probes across private/untagged accounts bound residual risk at ±${metrics.residualBoundPct}%${canaryPromoted ? ' (caught & promoted 14 shadow-prod Terraform stores)' : ''}.
-• Not Yet Deep-Scanned: ${unscannedStoresCount.toLocaleString()} lower-exposure/cold stores and 480 TB mega-store log lakes (capped at 1,000-object Day-1 fairness quota) remain scheduled for Day 2–14 full enumeration.`;
+2. What We Verified, Guessed, and Haven't Looked At Yet
+• Verified now (${metrics.contentSampledStores.toLocaleString()} stores sampled): Top-exposure stores (${pools.exploitation}% Highest-Risk First) and ${pools.override}% Customer-Pinned scopes verified via stratified micro-sampling.
+• Likely, not verified (${metrics.predictedHotspotsCount} stores): High-exposure stores flagged by Metadata Map across all ${metrics.totalEstateStores.toLocaleString()} stores, queued for content checks.
+• Uncertainty on unscanned estate (±${metrics.residualBoundPct}%): Estimated max % of unscanned stores holding hidden risk, bounded by ${pools.exploration}% Spot-Check sampling${canaryPromoted ? ' (caught & promoted 14 shadow-prod Terraform stores)' : ''}.
+• Not yet looked at (${notYetLookedAtCount.toLocaleString()} stores): Lower-exposure encrypted stores and 480 TB log lakes (capped at 1,000 objects on Day 1) queued for Day 2–14 full scans.`;
 
   const handleCopy = () => {
     navigator.clipboard?.writeText(boardMemoText).catch(() => {});
@@ -146,19 +132,18 @@ export function Day1BriefView({
 
   return (
     <div className="space-y-6">
-      {/* Top Board Value Banner */}
+      {/* Top Value Banner */}
       <section className="bg-white border border-[#E5E7EB] rounded-xl p-6">
         <div className="flex flex-wrap items-start justify-between gap-4 pb-5 border-b border-[#F3F4F6]">
           <div className="max-w-2xl">
             <div className="text-[12px] font-medium text-[#6D28D9]">
-              Board &amp; Audit Committee Readout · Hour {metrics.hour} Snapshot
+              Executive Readout · Hour {metrics.hour} Snapshot
             </div>
             <h2 className="text-[20px] font-semibold text-[#111827] tracking-tight mt-1">
               Day-1 Executive Risk &amp; Compliance Brief
             </h2>
             <p className="text-[13.5px] text-[#4B5563] mt-1 leading-relaxed">
-              Translating adaptive discovery into board-level risk visibility, compliance adherence,
-              and explicit coverage assumptions—without waiting 14 days for exhaustive scans.
+              Shows what we verified, what we guessed, and what we haven&apos;t looked at yet.
             </p>
           </div>
 
@@ -190,10 +175,10 @@ export function Day1BriefView({
           </div>
         </div>
 
-        {/* 4 Business Value KPIs for the Board */}
+        {/* 4 Business Value KPIs */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-5">
           <div className="p-4 rounded-xl bg-[#FAFAFB] border border-[#E5E7EB]">
-            <div className="text-[12px] text-[#6B7280]">Material Exposure Identified</div>
+            <div className="text-[12px] text-[#6B7280]">Exposure Verified Now</div>
             <div className="text-[26px] font-semibold font-mono tabular-nums text-[#111827] mt-1">
               ${baseBlastRadiusM}M
             </div>
@@ -213,24 +198,24 @@ export function Day1BriefView({
           </div>
 
           <div className="p-4 rounded-xl bg-[#FAFAFB] border border-[#E5E7EB]">
-            <div className="text-[12px] text-[#6B7280]">Time-to-Board-Visibility</div>
+            <div className="text-[12px] text-[#6B7280]">Time-to-First-Critical</div>
             <div className="text-[26px] font-semibold font-mono tabular-nums text-[#6D28D9] mt-1">
               {metrics.hour <= 2 ? '2 hrs' : `${metrics.timeToFirstCriticalHrs} hrs`}
             </div>
             <div className="text-[12px] text-[#4B5563] mt-1">
-              93% faster than 14-day blind FIFO scan
+              93% faster than 14-day blind scan
             </div>
           </div>
 
           <div className="p-4 rounded-xl bg-[#FAFAFB] border border-[#E5E7EB]">
-            <div className="text-[12px] text-[#6B7280]">Residual Uncertainty Bound</div>
+            <div className="text-[12px] text-[#6B7280]">Uncertainty on Unscanned Estate</div>
             <div className="text-[26px] font-semibold font-mono tabular-nums text-[#111827] mt-1">
               ±{metrics.residualBoundPct}%
             </div>
             <div className="text-[12px] text-[#4B5563] mt-1">
               {pools.exploration > 0
-                ? `${pools.exploration}% canary sampling active`
-                : 'Canaries off — blind spots unbounded'}
+                ? `Max share of unscanned stores with hidden risk`
+                : 'Spot-Check off — unscanned estate unbounded'}
             </div>
           </div>
         </div>
@@ -241,10 +226,10 @@ export function Day1BriefView({
         <div className="px-5 py-4 border-b border-[#F3F4F6] flex items-center justify-between gap-4">
           <div>
             <h3 className="text-[15px] font-semibold text-[#111827]">
-              Regulatory Compliance &amp; Strategic Mandate Adherence
+              Regulatory Compliance &amp; Mandate Adherence
             </h3>
             <p className="text-[12.5px] text-[#6B7280] mt-0.5">
-              How Day-1 adaptive discovery maps to board-tracked compliance and M&amp;A obligations
+              How Day-1 discovery maps to compliance and M&amp;A audit boundaries
             </p>
           </div>
           <button
@@ -264,7 +249,7 @@ export function Day1BriefView({
                 <th className="py-3 px-5">Mandate / Framework</th>
                 <th className="py-3 px-4">Covered Scope</th>
                 <th className="py-3 px-4">Day-1 Status</th>
-                <th className="py-3 px-5">Board-Ready Evidence</th>
+                <th className="py-3 px-5">Verified Evidence</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F3F4F6] text-[13px]">
@@ -295,135 +280,126 @@ export function Day1BriefView({
         </div>
       </section>
 
-      {/* Discovery Confidence, Coverage & Explicit Assumptions */}
+      {/* Discovery Coverage & Explicit Assumptions */}
       <section className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h3 className="text-[15.5px] font-semibold text-[#111827]">
-              Why You Can Trust These Numbers: Discovery Coverage &amp; Assumptions
-            </h3>
-            <p className="text-[12.5px] text-[#6B7280] mt-0.5">
-              Explicit breakdown of what metadata proved, what micro-sampling &amp; canaries caught,
-              and what was intentionally deferred
-            </p>
-          </div>
+        <div>
+          <h3 className="text-[15.5px] font-semibold text-[#111827]">
+            Discovery Coverage &amp; Assumptions
+          </h3>
+          <p className="text-[12.5px] text-[#6B7280] mt-0.5">
+            What Metadata Map scored, what Highest-Risk First and Spot-Check proved, and what was left for Day 2+
+          </p>
         </div>
 
         {pools.exploration === 0 && (
           <div className="rounded-xl border border-[#FCA5A5] bg-[#FEF2F2] px-4 py-3 flex items-start gap-3 text-[13px] text-[#991B1B]">
             <AlertTriangle className="w-4 h-4 text-[#DC2626] shrink-0 mt-0.5" />
             <div>
-              <span className="font-semibold">Board Caveat — Canaries Disabled: </span>
-              With 0% allocated to Exploration Canaries, unscanned private and untagged accounts
-              have no statistical sample bound (±{metrics.residualBoundPct}%). Re-enable the 10%
-              canary pool before presenting estate-wide confidence.
+              <span className="font-semibold">Board Caveat — Spot-Check Disabled: </span>
+              With 0% allocated to Spot-Check, unscanned private and untagged accounts have no
+              sampled risk bound (±{metrics.residualBoundPct}%). Re-enable the 10% Spot-Check pool
+              before claiming estate-wide confidence.
             </div>
           </div>
         )}
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {/* Card 1: Control-Plane Metadata */}
           <div className="bg-white border border-[#E5E7EB] rounded-xl p-5 space-y-2.5">
             <div className="flex items-center justify-between">
               <span className="text-[14px] font-semibold text-[#111827] flex items-center gap-2">
                 <Database className="w-4 h-4 text-[#2563EB]" />
-                1. Control-Plane Metadata (100% Mapped)
+                1. Metadata Map (100% Estate Mapped)
               </span>
               <span className="font-mono text-[12px] font-semibold text-[#2563EB] tabular-nums">
                 {metrics.metadataMappedStores.toLocaleString()} stores
               </span>
             </div>
             <p className="text-[13px] text-[#4B5563] leading-relaxed">
-              Every cloud account, SaaS tenant, and warehouse was inventoried via zero-copy APIs in
-              Hours 0–2. Exposure scores reflect public ACLs, IAM breadth, cross-account trusts,
-              encryption gaps, and naming entropy for untagged stores.
+              Every cloud account, SaaS tenant, and warehouse is inventoried in Hours 0–2 using
+              public ACLs, IAM reachability, encryption gaps, and naming signals.
             </p>
             <div className="pt-2 border-t border-[#F3F4F6] text-[12px] text-[#6B7280]">
               <span className="font-semibold text-[#374151]">Assumption: </span>
-              Cloud control-plane metadata accurately reflects current network/IAM reachability; an
-              empty public bucket scores high in Phase 1 until micro-sampling verifies payload.
+              Metadata Map signals flag likely exposure, not payload sensitivity; empty public
+              buckets score high until content sampling checks them.
             </div>
           </div>
 
-          {/* Card 2: Micro-Sampling Verification */}
           <div className="bg-white border border-[#E5E7EB] rounded-xl p-5 space-y-2.5">
             <div className="flex items-center justify-between">
               <span className="text-[14px] font-semibold text-[#111827] flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-[#6D28D9]" />
-                2. Micro-Sampling &amp; Early-Exit Verification
+                2. Highest-Risk First (Content Micro-Sampling)
               </span>
               <span className="font-mono text-[12px] font-semibold text-[#6D28D9] tabular-nums">
                 {microSampledCount} sampled · {fullDepthCount} full-depth
               </span>
             </div>
             <p className="text-[13px] text-[#4B5563] leading-relaxed">
-              {pools.exploitation}% of workers inspect schemas, column names, and 250–1,000
-              stratified rows across first/middle/last blocks—achieving &gt;95% sensitivity
-              confidence in seconds instead of days.
+              {pools.exploitation}% of workers inspect column headers and 250–1,000 rows per store,
+              confirming sensitive PII, PCI, PHI, and keys in minutes instead of days.
             </p>
             <div className="pt-2 border-t border-[#F3F4F6] text-[12px] text-[#6B7280]">
               <span className="font-semibold text-[#374151]">Assumption: </span>
-              Sampling proves presence of high-density PII/PCI/secrets for Day-1 triage, not
-              exhaustive row counts. Rare single-file anomalies are caught by the Day 2–14 full pass.
+              Micro-sampling confirms high-density toxic findings for Day-1 triage; rare single-file
+              records are captured during the Day 2–14 full pass.
             </div>
           </div>
 
-          {/* Card 3: Canary Blind-Spot Bounding */}
           <div className="bg-white border border-[#E5E7EB] rounded-xl p-5 space-y-2.5">
             <div className="flex items-center justify-between">
               <span className="text-[14px] font-semibold text-[#111827] flex items-center gap-2">
                 <Radar className="w-4 h-4 text-[#7C3AED]" />
-                3. Stratified Canaries &amp; Shadow-Prod Catch
+                3. Spot-Check (Private &amp; Untagged Stores)
               </span>
               <span className="font-mono text-[12px] font-semibold text-[#059669] tabular-nums">
-                ±{metrics.residualBoundPct}% residual bound
+                ±{metrics.residualBoundPct}% unscanned bound
               </span>
             </div>
             <p className="text-[13px] text-[#4B5563] leading-relaxed">
-              {pools.exploration}% of workers continuously probe seemingly &ldquo;private&rdquo; or
-              untagged cohorts stratified by account, region, and engine—so unseen blind spots are
-              statistically bounded rather than ignored.
+              {pools.exploration}% of workers sample seemingly &ldquo;private&rdquo; or untagged
+              cohorts across accounts and regions—bounding the max share of unscanned stores likely
+              to contain hidden toxic risk.
             </p>
             <div className="pt-2 border-t border-[#F3F4F6] text-[12px] text-[#6B7280]">
               <span className="font-semibold text-[#374151]">Live Finding: </span>
               {canaryPromoted
-                ? 'Canary probe caught 410K unmasked SSNs in a `dev`-tagged bucket and auto-promoted 14 sibling Terraform stores.'
-                : 'Closed-loop promotion automatically elevates sibling IAM/Terraform cohorts if a canary probe hits sensitive data.'}
+                ? 'Spot-Check hit 410K unmasked SSNs in a dev-tagged bucket and promoted 14 sibling Terraform stores.'
+                : 'If a Spot-Check probe hits sensitive data, sibling IAM/Terraform stores move into Highest-Risk First.'}
             </div>
           </div>
 
-          {/* Card 4: What We Didn't Deep-Scan Yet (Scope Exclusions) */}
           <div className="bg-white border border-[#E5E7EB] rounded-xl p-5 space-y-2.5">
             <div className="flex items-center justify-between">
               <span className="text-[14px] font-semibold text-[#111827] flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-[#059669]" />
-                4. What We Didn&apos;t Deep-Scan Yet (Day 2+ Queue)
+                4. Not Yet Looked At (Day 2+ Queue)
               </span>
               <span className="font-mono text-[12px] font-semibold text-[#374151] tabular-nums">
-                {unscannedStoresCount.toLocaleString()} deferred
+                {notYetLookedAtCount.toLocaleString()} deferred
               </span>
             </div>
             <p className="text-[13px] text-[#4B5563] leading-relaxed">
-              {unscannedStoresCount.toLocaleString()} low-exposure, encrypted private stores and
-              cold archives are queued for background enumeration. Mega-stores (142M+ objects) are
-              capped at a 2-minute / 1,000-object Day-1 fairness quota.
+              {notYetLookedAtCount.toLocaleString()} encrypted private stores and cold archives wait
+              for Day 2+ background scanning. Large log lakes (142M+ objects) cap at 1,000 objects
+              on Day 1 so they cannot starve smaller buckets.
             </p>
             <div className="pt-2 border-t border-[#F3F4F6] text-[12px] text-[#6B7280]">
-              <span className="font-semibold text-[#374151]">Guardrail Guarantee: </span>
-              Production databases route exclusively to read-replicas with dynamic latency back-off,
-              ensuring zero customer-facing IOPS impact during Day-1 discovery.
+              <span className="font-semibold text-[#374151]">Production Guardrail: </span>
+              Database inspection routes to read-replicas with automatic latency back-off to protect
+              live workloads.
             </div>
           </div>
         </div>
       </section>
 
-      {/* Printable / Copyable Board Memo */}
+      {/* Printable / Copyable Memo */}
       <section className="bg-white border border-[#E5E7EB] rounded-xl p-5">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-[#059669]" />
             <h3 className="text-[14.5px] font-semibold text-[#111827]">
-              Board Packet Summary Text
+              Executive Summary Text
             </h3>
           </div>
           <span className="text-[12px] text-[#6B7280]">Auto-updates with simulation state</span>

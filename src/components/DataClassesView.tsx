@@ -68,8 +68,8 @@ export function DataClassesView({ metrics, dataClasses }: DataClassesViewProps) 
           </h2>
           <p className="text-[12.5px] text-[#6B7280] mt-0.5">
             {metrics.hour <= 2
-              ? 'Content classification begins at Hour 2 after metadata sweep completes'
-              : `Micro-sampled across high-exposure and canary cohorts as of Hour ${metrics.hour}`}
+              ? 'Content sampling begins at Hour 2 after Metadata Map finishes'
+              : `Confirmed via Highest-Risk First & Spot-Check sampling as of Hour ${metrics.hour}`}
           </p>
         </div>
 

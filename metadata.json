@@ -1,6 +1,6 @@
 {
   "name": "Cyera Day-1 Risk Clarity",
-  "description": "Interactive Cyera DSPM Adaptive Scanner Prioritization prototype: Day-1 CISO Risk Command Center, 85/10/5 Adaptive Queue, Micro-Sampling & Canary Promotion simulator.",
+  "description": "Interactive Cyera DSPM Day-1 Risk Clarity prototype: Metadata Map, 85/10/5 Highest-Risk First / Spot-Check / Customer-Pinned triage queue, and CISO risk posture within 24 hours.",
   "requestFramePermissions": [],
   "majorCapabilities": []
 }

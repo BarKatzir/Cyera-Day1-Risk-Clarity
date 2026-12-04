@@ -20,10 +20,10 @@ export type VerificationMethod =
 
 export type PriorityDriver =
   | 'Public ACL + Prod Tag'
-  | 'Canary Promotion'
-  | 'Pinned by CISO'
+  | 'Spot-Check Promotion'
+  | 'Customer-Pinned'
   | 'Untagged IAM Heuristic'
-  | 'Mega-Store Fairness Cap'
+  | 'Large-Store Cap'
   | 'Cross-Account External Share';
 
 export type EngineType = 's3' | 'snowflake' | 'azure' | 'onedrive' | 'sharepoint' | 'box' | 'rds' | 'smb';
@@ -115,6 +115,7 @@ export interface Day1Metrics {
   residualBoundPct: number;
   day1RecallPct: number;
   actionRatePct: number;
+  actionsTakenCount: number;
   canaryLiftPct: number;
   timeToFirstCriticalHrs: number;
   blindSpotWarning: string | null;

@@ -86,10 +86,10 @@ export function AdaptiveQueueView({
         <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
           <div>
             <h2 className="text-[16px] font-semibold text-[#111827]">
-              85 / 10 / 5 Adaptive Worker Allocation
+              85 / 10 / 5 Adaptive Worker Split
             </h2>
             <p className="text-[12.5px] text-[#6B7280] mt-0.5">
-              Tune capacity across blast-radius micro-sampling, blind-spot canaries, and pinned fast lanes
+              Balance capacity across Highest-Risk First sampling, Spot-Check probes, and Customer-Pinned priorities
             </p>
           </div>
 
@@ -103,7 +103,7 @@ export function AdaptiveQueueView({
                   : 'bg-white border-[#E5E7EB] text-[#374151] hover:bg-[#F9FAFB]'
               }`}
             >
-              Adaptive Hybrid (85/10/5)
+              Balanced Hybrid (85/10/5)
             </button>
             <button
               type="button"
@@ -114,7 +114,7 @@ export function AdaptiveQueueView({
                   : 'bg-white border-[#E5E7EB] text-[#374151] hover:bg-[#F9FAFB]'
               }`}
             >
-              100% Greedy Risk-First
+              100% Highest-Risk Only
             </button>
             <button
               type="button"
@@ -125,7 +125,7 @@ export function AdaptiveQueueView({
                   : 'bg-white border-[#E5E7EB] text-[#374151] hover:bg-[#F9FAFB]'
               }`}
             >
-              Blind-Spot Hunt (70/25/5)
+              Wide Spot-Check (70/25/5)
             </button>
           </div>
         </div>
@@ -137,7 +137,7 @@ export function AdaptiveQueueView({
               className="bg-[#16072B] text-white flex items-center px-3 transition-all duration-200 overflow-hidden whitespace-nowrap"
               style={{ width: `${pools.exploitation}%` }}
             >
-              {pools.exploitation}% Exploitation · Blast-Radius Micro-Sampling
+              {pools.exploitation}% Highest-Risk First
             </div>
           )}
           {pools.exploration > 0 && (
@@ -164,7 +164,7 @@ export function AdaptiveQueueView({
             <div className="flex items-center justify-between mb-1.5">
               <span className="text-[13px] font-semibold text-[#111827] flex items-center gap-1.5">
                 <Flame className="w-4 h-4 text-[#DC2626]" />
-                Exploitation Pool
+                Highest-Risk First
               </span>
               <span className="font-mono tabular-nums text-[14px] font-semibold text-[#111827]">
                 {pools.exploitation}%
@@ -176,11 +176,11 @@ export function AdaptiveQueueView({
               max={100}
               value={pools.exploitation}
               onChange={(e) => handleSlider('exploitation', Number(e.target.value))}
-              aria-label="Exploitation pool percentage"
+              aria-label="Highest-Risk First pool percentage"
               className="w-full accent-[#16072B] cursor-pointer"
             />
             <p className="text-[12px] text-[#6B7280] mt-1.5">
-              Targets highest Exposure Score cohorts to confirm toxic combinations fast.
+              Micro-samples stores with the highest Metadata Map exposure score first.
             </p>
           </div>
 
@@ -188,7 +188,7 @@ export function AdaptiveQueueView({
             <div className="flex items-center justify-between mb-1.5">
               <span className="text-[13px] font-semibold text-[#111827] flex items-center gap-1.5">
                 <Radar className="w-4 h-4 text-[#7C3AED]" />
-                Exploration Canaries
+                Spot-Check
               </span>
               <span className="font-mono tabular-nums text-[14px] font-semibold text-[#6D28D9]">
                 {pools.exploration}%
@@ -200,11 +200,11 @@ export function AdaptiveQueueView({
               max={50}
               value={pools.exploration}
               onChange={(e) => handleSlider('exploration', Number(e.target.value))}
-              aria-label="Exploration canary pool percentage"
+              aria-label="Spot-Check pool percentage"
               className="w-full accent-[#7C3AED] cursor-pointer"
             />
             <p className="text-[12px] text-[#6B7280] mt-1.5">
-              Probes private &amp; untagged cohorts; narrows residual bound to ±{metrics.residualBoundPct}%.
+              Samples private &amp; untagged cohorts; bounds unscanned estate uncertainty at ±{metrics.residualBoundPct}%.
             </p>
           </div>
 
@@ -212,7 +212,7 @@ export function AdaptiveQueueView({
             <div className="flex items-center justify-between mb-1.5">
               <span className="text-[13px] font-semibold text-[#111827] flex items-center gap-1.5">
                 <Pin className="w-4 h-4 text-[#059669]" />
-                Human Override Lane
+                Customer-Pinned
               </span>
               <span className="font-mono tabular-nums text-[14px] font-semibold text-[#059669]">
                 {pools.override}%
@@ -224,22 +224,22 @@ export function AdaptiveQueueView({
               max={30}
               value={pools.override}
               onChange={(e) => handleSlider('override', Number(e.target.value))}
-              aria-label="Human override pool percentage"
+              aria-label="Customer-Pinned pool percentage"
               className="w-full accent-[#059669] cursor-pointer"
             />
             <p className="text-[12px] text-[#6B7280] mt-1.5">
-              Dedicated zero-starvation SLA for CISO-pinned M&amp;A and compliance scopes.
+              Reserved fast lane for CISO-pinned M&amp;A and compliance scopes.
             </p>
           </div>
         </div>
 
-        {/* Canary Closed-Loop Trigger Banner */}
+        {/* Spot-Check Promotion Trigger Banner */}
         <div className="mt-4 pt-4 border-t border-[#F3F4F6] flex flex-wrap items-center justify-between gap-4">
           <div className="text-[13px] text-[#374151]">
-            <span className="font-semibold text-[#111827]">Closed-Loop Canary Promotion: </span>
+            <span className="font-semibold text-[#111827]">Automatic Spot-Check Promotion: </span>
             {canaryPromoted
-              ? 'Active — `dev-telemetry-staging-09` canary hit promoted 14 sibling Terraform stores (`iam:role/tf-app-worker`) into the 85% priority queue.'
-              : 'Test what happens when the 10% Exploration Pool detects unmasked SSNs inside a mislabeled "dev" bucket.'}
+              ? 'Active — `dev-telemetry-staging-09` Spot-Check hit promoted 14 sibling Terraform stores (`iam:role/tf-app-worker`) into Highest-Risk First.'
+              : 'Test what happens when Spot-Check sampling finds unmasked SSNs inside a mislabeled "dev" bucket.'}
           </div>
           <button
             type="button"
@@ -253,29 +253,29 @@ export function AdaptiveQueueView({
                 : 'bg-[#F5F3FF] hover:bg-[#EDE9FE] text-[#5B21B6] border border-[#DDD6FE]'
             }`}
           >
-            {canaryPromoted ? 'Canary Sibling Cohort Promoted' : 'Simulate Canary Hit & Promote Cohort'}
+            {canaryPromoted ? 'Sibling Cohort Promoted' : 'Simulate Spot-Check Hit'}
           </button>
         </div>
       </section>
 
-      {/* Explainable Live Priority Queue (Slide 13) */}
+      {/* Explainable Live Priority Queue */}
       <section className="bg-white border border-[#E5E7EB] rounded-xl overflow-hidden">
         <div className="px-5 py-4 border-b border-[#F3F4F6] flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 className="text-[15px] font-semibold text-[#111827]">
-              Explainable Adaptive Queue
+              Explainable Priority Queue
             </h2>
             <p className="text-[12.5px] text-[#6B7280] mt-0.5">
-              Zero black-box scoring — every store shows its priority driver, worker pool, and verification depth
+              Shows why each store was prioritized, which bucket ran it, and how deeply it was scanned
             </p>
           </div>
 
           <div className="flex items-center gap-1 bg-[#F3F4F6] p-1 rounded-lg border border-[#E5E7EB]">
             {(
               [
-                ['all', 'All Pools'],
-                ['exploitation', '85% Exploitation'],
-                ['exploration', '10% Canary'],
+                ['all', 'All'],
+                ['exploitation', '85% Highest-Risk'],
+                ['exploration', '10% Spot-Check'],
                 ['override', '5% Pinned'],
               ] as const
             ).map(([key, label]) => (
@@ -328,11 +328,11 @@ export function AdaptiveQueueView({
                   <td className="py-3.5 px-4">
                     <span
                       className={`inline-block text-[11.5px] font-medium px-2.5 py-1 rounded-md border whitespace-nowrap ${
-                        store.driver === 'Canary Promotion'
+                        store.driver === 'Spot-Check Promotion'
                           ? 'bg-[#F5F3FF] text-[#6D28D9] border-[#DDD6FE]'
-                          : store.driver === 'Pinned by CISO'
+                          : store.driver === 'Customer-Pinned'
                           ? 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]'
-                          : store.driver === 'Mega-Store Fairness Cap'
+                          : store.driver === 'Large-Store Cap'
                           ? 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]'
                           : 'bg-[#F9FAFB] text-[#374151] border-[#E5E7EB]'
                       }`}
@@ -343,10 +343,10 @@ export function AdaptiveQueueView({
                   <td className="py-3.5 px-4">
                     <span className="text-[12.5px] font-mono text-[#374151]">
                       {scan.effectivePool === 'override'
-                        ? '5% Override'
+                        ? '5% Pinned'
                         : scan.effectivePool === 'exploration'
-                        ? '10% Canary'
-                        : '85% Exploit'}
+                        ? '10% Spot-Check'
+                        : '85% Highest-Risk'}
                     </span>
                   </td>
                   <td className="py-3.5 px-4 font-mono tabular-nums font-semibold text-[#111827]">

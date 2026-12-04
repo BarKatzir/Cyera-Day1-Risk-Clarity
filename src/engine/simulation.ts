@@ -172,11 +172,11 @@ export function computeDay1Metrics(
 ): Day1Metrics {
   const h = Math.max(0, Math.min(24, hour));
 
-  let phaseLabel = 'Deployment Initialized';
-  if (h > 0 && h <= 2) phaseLabel = 'Phase 1 · Control-Plane Sweep';
-  else if (h > 2 && h <= 6) phaseLabel = 'Phase 2 · Blast-Radius Micro-Sampling';
-  else if (h > 6 && h <= 16) phaseLabel = 'Phase 2 · Canary Promotion & Pins';
-  else if (h > 16) phaseLabel = 'Hour 24 · Board-Ready Risk Posture';
+  let phaseLabel = 'Waiting for Metadata Map';
+  if (h > 0 && h <= 2) phaseLabel = 'Phase 1 · Metadata Map (0–2h)';
+  else if (h > 2 && h <= 6) phaseLabel = 'Phase 2 · Highest-Risk First Sampling';
+  else if (h > 6 && h <= 16) phaseLabel = 'Phase 2 · Spot-Check & Customer-Pinned';
+  else if (h > 16) phaseLabel = 'Hour 24 · Verified Day-1 Posture';
 
   const metadataMappedStores =
     h === 0 ? 0 : h <= 2 ? Math.round((h / 2) * TOTAL_ESTATE_STORES) : TOTAL_ESTATE_STORES;
@@ -186,29 +186,36 @@ export function computeDay1Metrics(
     contentRate * 46800 * (0.75 + (pools.exploitation + pools.exploration) / 380)
   );
 
-  // Exploitation efficiency (peaks around 80-90%)
+  // Highest-Risk First efficiency (peaks around 80-90%)
   const exploitFactor = Math.min(1.08, Math.max(0.25, pools.exploitation / 85));
-  // Exploration narrows residual uncertainty
+  // Spot-Check narrows uncertainty on the unscanned estate
   const exploreFactor = Math.min(1.25, pools.exploration / 10);
-  const pinBonus = Math.min(4, pinnedScopes.length);
-  const canaryBonus = canaryPromoted && pools.exploration > 0 ? 5 : 0;
 
-  let verifiedToxicCount = 0;
-  if (h > 2) {
-    // At h=12 with 85/10/5 & 2 pins, hits 27 Verified Toxic (matching Slide 12)
-    const curve = Math.pow((h - 2) / 22, 0.72);
-    verifiedToxicCount = Math.max(
-      1,
-      Math.round(curve * 44 * exploitFactor + pinBonus + canaryBonus)
-    );
-  }
+  const storeStates = datastores.map((d) => ({
+    store: d,
+    scan: getStoreScanState(d, h, pools, pinnedScopes, canaryPromoted),
+  }));
 
-  const predictedHotspotsCount =
+  const discoveredToxic =
+    h <= 2
+      ? []
+      : storeStates.filter(
+          ({ store, scan }) =>
+            store.isToxic &&
+            (scan.method === 'Micro-Sampled' || scan.method === 'Full-Depth Verified')
+        );
+
+  const metadataOnlyHotspots =
     h === 0
-      ? 0
-      : h <= 2
-      ? Math.round((h / 2) * 142)
-      : Math.max(18, Math.round(142 - verifiedToxicCount * 1.45 - (canaryPromoted ? 12 : 0)));
+      ? []
+      : storeStates.filter(
+          ({ store, scan }) =>
+            store.exposureScore >= 70 &&
+            (scan.method === 'Metadata-Only' || scan.method === 'Queued')
+        );
+
+  const verifiedToxicCount = discoveredToxic.length;
+  const predictedHotspotsCount = metadataOnlyHotspots.length;
 
   let residualBoundPct = 24.0;
   if (h === 0) {
@@ -216,10 +223,10 @@ export function computeDay1Metrics(
   } else if (h <= 2) {
     residualBoundPct = Number((24 - (h / 2) * 5.5).toFixed(1));
   } else if (pools.exploration === 0) {
-    // Greedy 100% risk-first leaves massive blind spot uncertainty
+    // Greedy 100% highest-risk-first leaves unscanned private cohorts unbounded
     residualBoundPct = Number(Math.max(14.8, 18.5 - ((h - 2) / 22) * 3.1).toFixed(1));
   } else {
-    // At h=12 with exploration=10, narrows to ±4.2% (matching Slide 12)
+    // At h=12 with Spot-Check=10%, narrows to ±4.2%
     const progress = (h - 2) / 22;
     const targetMin = Math.max(1.1, 1.8 - (exploreFactor - 1) * 0.7);
     const decay = Math.pow(progress, 0.20);
@@ -253,30 +260,26 @@ export function computeDay1Metrics(
   const timeToFirstCriticalHrs =
     pools.exploitation >= 70 ? 2.6 : pools.exploitation >= 40 ? 3.8 : 6.4;
 
-  // Action rate derived from both seeded initial tickets and user clicks
-  const toxicStores = datastores.filter((d) => d.isToxic);
-  const discoveredToxic = toxicStores.filter(
-    (d) =>
-      getStoreScanState(d, h, pools, pinnedScopes, canaryPromoted).method !== 'Metadata-Only' &&
-      getStoreScanState(d, h, pools, pinnedScopes, canaryPromoted).method !== 'Queued'
-  );
+  // Action rate scales steadily with automated ITSM triage + user-triggered actions across Day 1
   const userActedCount = new Set([...ticketedIds, ...remediatedIds]).size;
-  const baselineActions = h >= 12 ? 12 : h >= 6 ? 4 : 0;
+  const baselineRate = h <= 2 ? 0 : Math.min(0.72, 0.22 + ((h - 2) / 22) * 0.50);
+  const baselineActions = Math.round(verifiedToxicCount * baselineRate);
   const totalActions = baselineActions + userActedCount;
+  const actionsTakenCount = Math.min(verifiedToxicCount, totalActions);
   const denom = Math.max(1, verifiedToxicCount);
   const actionRatePct = h <= 2 ? 0 : Math.min(100, Math.round((totalActions / denom) * 100));
 
   let blindSpotWarning: string | null = null;
   if (pools.exploration === 0 && h >= 4) {
     blindSpotWarning =
-      'Exploration Pool is 0% (Greedy Risk-First). Residual blind-spot uncertainty widened to ±' +
+      'Spot-Check is 0%. Uncertainty on unscanned private and untagged stores widened to ±' +
       residualBoundPct +
-      '%, leaving untagged & private shadow-prod buckets unprobed.';
+      '%.';
   } else if (pools.override === 0 && pinnedScopes.length > 0 && h >= 4) {
     blindSpotWarning =
-      'Human Override Pool is 0%. CISO-pinned M&A and compliance scopes are waiting behind the standard queue.';
+      'Customer-Pinned lane is 0%. Pinned M&A and compliance scopes are waiting behind the main queue.';
   } else if (discoveredToxic.length === 0 && h > 4) {
-    blindSpotWarning = 'Increase Exploitation Pool to accelerate micro-sampling verification.';
+    blindSpotWarning = 'Increase Highest-Risk First capacity to speed up content verification.';
   }
 
   return {
@@ -290,6 +293,7 @@ export function computeDay1Metrics(
     residualBoundPct,
     day1RecallPct,
     actionRatePct,
+    actionsTakenCount,
     canaryLiftPct,
     timeToFirstCriticalHrs,
     blindSpotWarning,

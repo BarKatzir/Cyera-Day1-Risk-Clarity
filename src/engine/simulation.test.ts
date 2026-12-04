@@ -34,12 +34,14 @@ test('Hour 0 -> 2 -> 12 -> 24 progression maps 352,400 stores first, then verifi
   assert.equal(h2.verifiedToxicCount, 0);
 
   const h12 = computeDay1Metrics(12, DEFAULT_POOLS, INITIAL_PINNED_SCOPES, false, DATASTORES, [], []);
-  assert.ok(h12.verifiedToxicCount >= 24 && h12.verifiedToxicCount <= 30);
+  assert.equal(h12.verifiedToxicCount, 27);
   assert.ok(h12.residualBoundPct <= 5.5);
 
   const h24 = computeDay1Metrics(24, DEFAULT_POOLS, INITIAL_PINNED_SCOPES, true, DATASTORES, ['ds-s3-billing'], []);
   assert.ok(h24.day1RecallPct >= 80, `Expected Day-1 recall >= 80%, got ${h24.day1RecallPct}%`);
   assert.ok(h24.verifiedToxicCount > h12.verifiedToxicCount);
+  assert.ok(h24.actionRatePct >= 65, `Expected Hr 24 action rate >= 65%, got ${h24.actionRatePct}%`);
+  assert.ok(h24.actionRatePct >= h12.actionRatePct, `Expected Hr 24 action rate (${h24.actionRatePct}%) >= Hr 12 (${h12.actionRatePct}%)`);
 });
 
 test('100% Greedy Risk-First widens residual bound and triggers blind-spot warning', () => {
