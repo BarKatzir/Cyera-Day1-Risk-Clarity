@@ -48,8 +48,11 @@ The collapsible left navigation follows the analyst and executive workflow from 
 
 ```bash
 npm install
-npm run dev          # Starts Express + Vite dev server on http://localhost:3000
+npm run dev          # Starts Vite dev server on http://localhost:3000
 npm run lint         # TypeScript check (tsc --noEmit)
 npm run build        # Production Vite bundle
+npm run build:html   # Generates self-contained public/cyera-day1-prototype.html (works via file://)
 npx tsx --test src/engine/simulation.test.ts   # Simulation & parity unit tests
 ```
+
+Opening `public/cyera-day1-prototype.html` directly in any modern desktop browser runs the complete clickable prototype offline with zero server setup.
