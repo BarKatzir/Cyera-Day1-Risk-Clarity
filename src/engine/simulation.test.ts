@@ -93,3 +93,21 @@ test('Connector permission mode controls whether in-place write remediation is p
   );
   assert.equal(canRemediateStoreInPlace('s3', downgradedAws), false);
 });
+
+test('24h Delivery SLI reflects pass, at-risk, and fail states accurately', () => {
+  const h0 = computeDay1Metrics(0, DEFAULT_POOLS, INITIAL_PINNED_SCOPES, false, DATASTORES, [], []);
+  assert.equal(h0.deliverySliStatus, 'pending');
+
+  const h12Pass = computeDay1Metrics(12, DEFAULT_POOLS, INITIAL_PINNED_SCOPES, false, DATASTORES, [], []);
+  assert.equal(h12Pass.deliverySliStatus, 'pass');
+
+  const h24Pass = computeDay1Metrics(24, DEFAULT_POOLS, INITIAL_PINNED_SCOPES, true, DATASTORES, [], []);
+  assert.equal(h24Pass.deliverySliStatus, 'pass');
+
+  const greedy = { exploitation: 100, exploration: 0, override: 0 };
+  const h12Risk = computeDay1Metrics(12, greedy, INITIAL_PINNED_SCOPES, false, DATASTORES, [], []);
+  assert.equal(h12Risk.deliverySliStatus, 'at-risk');
+
+  const h24Fail = computeDay1Metrics(24, greedy, INITIAL_PINNED_SCOPES, false, DATASTORES, [], []);
+  assert.equal(h24Fail.deliverySliStatus, 'fail');
+});

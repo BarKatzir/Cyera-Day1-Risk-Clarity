@@ -370,6 +370,7 @@ export default function App() {
               pinnedScopes={pinnedScopes}
               canaryPromoted={canaryPromoted}
               datastores={DATASTORES}
+              dataClasses={DATA_CLASSES}
               ticketedIds={ticketedIds}
               remediatedIds={remediatedIds}
               onSelectStore={setSelectedStore}

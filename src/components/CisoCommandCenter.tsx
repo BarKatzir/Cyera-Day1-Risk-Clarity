@@ -285,10 +285,10 @@ export function CisoCommandCenter({
             <div className="px-5 py-4 border-b border-[#F3F4F6] flex items-center justify-between">
               <div>
                 <h2 className="text-[15px] font-semibold text-[#111827]">
-                  Day-1 Outcome Metrics
+                  Day-1 Operational Telemetry
                 </h2>
                 <p className="text-[12.5px] text-[#6B7280] mt-0.5">
-                  Speed, coverage, and triage action targets
+                  Benchmark targets to be set after full scan · outcome metrics are post-POC
                 </p>
               </div>
               <ShieldAlert className="w-4 h-4 text-[#6D28D9]" />
@@ -300,22 +300,34 @@ export function CisoCommandCenter({
                 <div className="text-[22px] font-semibold font-mono tabular-nums text-[#111827] mt-1">
                   {metrics.timeToFirstCriticalHrs} hrs
                 </div>
-                <div className="text-[11.5px] text-[#059669] mt-0.5">Target &lt; 4 hrs</div>
+                <div
+                  className={`text-[11.5px] mt-0.5 ${
+                    metrics.deliverySliStatus === 'pass'
+                      ? 'text-[#059669]'
+                      : metrics.deliverySliStatus === 'at-risk'
+                      ? 'text-[#D97706]'
+                      : metrics.deliverySliStatus === 'fail'
+                      ? 'text-[#DC2626]'
+                      : 'text-[#6B7280]'
+                  }`}
+                >
+                  24h SLI: {metrics.deliverySliLabel}
+                </div>
               </div>
               <div className="p-4">
-                <div className="text-[12px] text-[#6B7280]">Day-1 Recall</div>
+                <div className="text-[12px] text-[#6B7280]">Coverage vs. Full Scan</div>
                 <div className="text-[22px] font-semibold font-mono tabular-nums text-[#111827] mt-1">
                   {metrics.day1RecallPct}%
                 </div>
-                <div className="text-[11.5px] text-[#6B7280] mt-0.5">Target &gt; 80% by Hr 24</div>
+                <div className="text-[11.5px] text-[#6B7280] mt-0.5">Target: TBD post-full-scan</div>
               </div>
               <div className="p-4">
-                <div className="text-[12px] text-[#6B7280]">Action Rate</div>
+                <div className="text-[12px] text-[#6B7280]">Action Rate (Post-POC)</div>
                 <div className="text-[22px] font-semibold font-mono tabular-nums text-[#111827] mt-1">
                   {metrics.actionRatePct}%
                 </div>
                 <div className="text-[11.5px] text-[#6B7280] mt-0.5">
-                  {metrics.actionsTakenCount}/{metrics.verifiedToxicCount} ticketed (Target &gt; 65%)
+                  {metrics.actionsTakenCount}/{metrics.verifiedToxicCount} ticketed (post-POC metric)
                 </div>
               </div>
               <div className="p-4">

@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { getStoreScanState, MAX_PINNED_SCOPES } from '../engine/simulation';
 import {
+  DataClassItem,
   DatastoreItem,
   Day1Metrics,
   NavView,
@@ -31,12 +32,21 @@ interface Day1BriefViewProps {
   pinnedScopes: PinnedScope[];
   canaryPromoted: boolean;
   datastores: DatastoreItem[];
+  dataClasses: DataClassItem[];
   ticketedIds: string[];
   remediatedIds: string[];
   onSelectStore: (store: DatastoreItem) => void;
   onNavigate: (nav: NavView) => void;
   onOpenPinModal: () => void;
 }
+
+const TRACKED_CATEGORIES: { id: DataClassItem['category']; label: string }[] = [
+  { id: 'Financial', label: 'PCI / Financial' },
+  { id: 'PII', label: 'PII' },
+  { id: 'Healthcare', label: 'PHI / Healthcare' },
+  { id: 'Credentials', label: 'Credentials' },
+  { id: 'IP', label: 'Corporate IP' },
+];
 
 type DrilldownTab = 'verified' | 'likely' | 'unscanned';
 
@@ -46,6 +56,7 @@ export function Day1BriefView({
   pinnedScopes,
   canaryPromoted,
   datastores,
+  dataClasses,
   ticketedIds,
   remediatedIds,
   onSelectStore,
@@ -97,6 +108,13 @@ export function Day1BriefView({
     0,
     metrics.totalEstateStores - metrics.contentSampledStores
   );
+
+  const discoveredClasses = dataClasses.filter((dc) => metrics.hour >= dc.discoveredAtHour);
+  const categoryCoverage = TRACKED_CATEGORIES.map((cat) => {
+    const hits = discoveredClasses.filter((dc) => dc.category === cat.id).length;
+    return { ...cat, hits, active: hits > 0 };
+  });
+  const activeCategoryCount = categoryCoverage.filter((c) => c.active).length;
 
   // Synced directly to simulation.ts actionsTakenCount (no drift across screens)
   const activeMitigations = metrics.actionsTakenCount;
@@ -161,10 +179,10 @@ export function Day1BriefView({
 
   const boardMemoText = `EXECUTIVE DATA RISK BRIEF — DAY 1 (HOUR ${metrics.hour}/24)
 1. What Matters for the Board
-• Verified now: ${metrics.verifiedToxicCount} confirmed toxic stores (~$${baseBlastRadiusM}M est. breach benchmark @ $680K/store).
-• Risk Addressed: ${activeMitigations} of ${metrics.verifiedToxicCount} verified stores ticketed/locked (${metrics.actionRatePct}% action rate, ~$${reducedBlastRadiusM}M est. exposure addressed).
-• Time-to-Visibility: ${metrics.hour <= 2 ? '2 hrs' : `${metrics.timeToFirstCriticalHrs} hrs`} vs. 14-day blind FIFO scan.
-• Compliance Status: PCI-DSS, HIPAA, and FinPay M&A scopes prioritized with read-replica guardrails active.
+• 24h Delivery SLI: ${metrics.deliverySliLabel} (${metrics.deliverySliDetail}; ${metrics.hour <= 2 ? '2h map' : `${metrics.timeToFirstCriticalHrs}h to 1st critical`}).
+• Verified now: ${metrics.verifiedToxicCount} confirmed toxic stores (~$${baseBlastRadiusM}M illustrative exposure @ $680K/store).
+• Risk Addressed: ${activeMitigations} of ${metrics.verifiedToxicCount} verified stores ticketed/locked (${metrics.actionRatePct}% post-POC action rate, ~$${reducedBlastRadiusM}M est. exposure addressed).
+• Category Coverage: ${activeCategoryCount} of ${TRACKED_CATEGORIES.length} sensitive data categories confirmed (${categoryCoverage.filter((c) => c.active).map((c) => c.label).join(', ') || 'awaiting Hour 2+ content slice'}).
 
 2. What We Verified, Guessed, and Haven't Looked At Yet
 • Verified now (${metrics.contentSampledStores.toLocaleString()} stores sampled): Top-exposure stores (${pools.exploitation}% Highest-Risk First) and ${pools.override}% Customer-Pinned scopes verified via stratified micro-sampling.
@@ -271,7 +289,7 @@ export function Day1BriefView({
                 ${baseBlastRadiusM}M
               </div>
               <div className="text-[12px] text-[#4B5563] mt-1">
-                {metrics.verifiedToxicCount} verified stores × $680K est. cost
+                {metrics.verifiedToxicCount} verified stores × $680K model
               </div>
             </div>
             <button
@@ -354,12 +372,23 @@ export function Day1BriefView({
 
           <div className="p-4 rounded-xl bg-[#FAFAFB] border border-[#E5E7EB] flex flex-col justify-between">
             <div>
-              <div className="text-[12px] text-[#6B7280]">Time-to-First-Critical</div>
-              <div className="text-[26px] font-semibold font-mono tabular-nums text-[#6D28D9] mt-1">
-                {metrics.hour <= 2 ? '2 hrs' : `${metrics.timeToFirstCriticalHrs} hrs`}
+              <div className="text-[12px] text-[#6B7280]">24h Delivery SLI</div>
+              <div
+                className={`text-[22px] font-semibold tracking-tight mt-1 ${
+                  metrics.deliverySliStatus === 'pass'
+                    ? 'text-[#059669]'
+                    : metrics.deliverySliStatus === 'at-risk'
+                    ? 'text-[#D97706]'
+                    : metrics.deliverySliStatus === 'fail'
+                    ? 'text-[#DC2626]'
+                    : 'text-[#4B5563]'
+                }`}
+              >
+                {metrics.deliverySliLabel}
               </div>
               <div className="text-[12px] text-[#4B5563] mt-1">
-                93% faster than 14-day blind scan
+                {metrics.deliverySliDetail} ·{' '}
+                {metrics.hour <= 2 ? '2h map' : `${metrics.timeToFirstCriticalHrs}h to 1st critical`}
               </div>
             </div>
             <button
@@ -367,7 +396,7 @@ export function Day1BriefView({
               onClick={() => onNavigate('dataclasses')}
               className="mt-3 pt-2 border-t border-[#E5E7EB]/80 text-[12px] font-medium text-[#6D28D9] hover:text-[#5B21B6] inline-flex items-center gap-1 text-left"
             >
-              <span>See discovered Data Classes</span>
+              <span>See {activeCategoryCount}/{TRACKED_CATEGORIES.length} Data Classes</span>
               <ArrowRight className="w-3 h-3" />
             </button>
           </div>
@@ -957,7 +986,104 @@ export function Day1BriefView({
         </div>
       </section>
 
-      {/* 4. Discovery Coverage & Explicit Assumptions with References */}
+      {/* 4. POC Success & Full-Scan Benchmark (aligned with Deck Slide 16) */}
+      <section className="space-y-4">
+        <div>
+          <h3 className="text-[15.5px] font-semibold text-[#111827]">
+            POC Success &amp; Full-Scan Benchmark
+          </h3>
+          <p className="text-[12.5px] text-[#6B7280] mt-0.5">
+            Two measures for the POC: did we deliver in 24 hours, and is the sampled picture close to the full scan. Targets are set after the full-scan benchmark run; outcome metrics are post-POC.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="rounded-xl bg-[#16072B] text-white border border-[#3B1768] p-5 flex flex-col justify-between">
+            <div>
+              <div className="text-[11.5px] font-medium text-[#C4B5FD]">Delivery SLI</div>
+              <div className="text-[24px] font-semibold font-mono tabular-nums mt-1.5">
+                24 h · {metrics.deliverySliLabel}
+              </div>
+              <p className="text-[12.5px] text-[#DDD6FE] mt-2 leading-relaxed">
+                Metadata scan plus 10% micro-sampling completed within 24 hours of connect. Binary contract with the CISO.
+              </p>
+            </div>
+            <div className="mt-3 pt-2.5 border-t border-white/10 text-[11.5px] font-mono tabular-nums text-[#86EFAC]">
+              {metrics.metadataMappedStores.toLocaleString()} mapped · {metrics.contentSampledStores.toLocaleString()} sampled
+            </div>
+          </div>
+
+          <div className="rounded-xl bg-white border border-[#E5E7EB] p-5 flex flex-col justify-between">
+            <div>
+              <div className="text-[11.5px] font-medium text-[#6D28D9]">Coverage Accuracy</div>
+              <div className="text-[24px] font-semibold font-mono tabular-nums text-[#6D28D9] mt-1.5">
+                {metrics.hour <= 2 ? 'Pending' : `${metrics.day1RecallPct}% found`}
+              </div>
+              <p className="text-[12.5px] text-[#4B5563] mt-2 leading-relaxed">
+                Sensitive data and stores surfaced by Day-1 micro-sampling benchmarked against the Day 2–14 full scan.
+              </p>
+            </div>
+            <div className="mt-3 pt-2.5 border-t border-[#F3F4F6] text-[11.5px] text-[#6B7280]">
+              Target: to be set after full-scan run
+            </div>
+          </div>
+
+          <div className="rounded-xl bg-white border border-[#E5E7EB] p-5 flex flex-col justify-between">
+            <div>
+              <div className="text-[11.5px] font-medium text-[#047857]">Category Misses</div>
+              <div className="text-[24px] font-semibold font-mono tabular-nums text-[#111827] mt-1.5">
+                {activeCategoryCount} / {TRACKED_CATEGORIES.length} classes
+              </div>
+              <p className="text-[12px] text-[#4B5563] mt-2 leading-relaxed">
+                Checks each sensitive category so sampling does not catch PCI while missing PII or PHI:
+              </p>
+              <div className="mt-2 flex flex-wrap gap-x-2.5 gap-y-1 text-[11.5px]">
+                {categoryCoverage.map((cat) => (
+                  <span
+                    key={cat.id}
+                    className={
+                      cat.active
+                        ? 'text-[#059669] font-medium'
+                        : 'text-[#9CA3AF]'
+                    }
+                  >
+                    {cat.active ? '✓' : '·'} {cat.label}
+                  </span>
+                ))}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('dataclasses')}
+              className="mt-3 pt-2.5 border-t border-[#F3F4F6] text-[12px] font-medium text-[#6D28D9] hover:text-[#5B21B6] inline-flex items-center gap-1 text-left"
+            >
+              <span>Inspect Data Classes</span>
+              <ArrowRight className="w-3 h-3" />
+            </button>
+          </div>
+
+          <div className="rounded-xl bg-white border border-[#E5E7EB] p-5 flex flex-col justify-between">
+            <div>
+              <div className="text-[11.5px] font-medium text-[#6D28D9]">False Negatives</div>
+              <div className="text-[24px] font-semibold text-[#111827] mt-1.5">
+                {metrics.hour < 24
+                  ? 'Pending full scan'
+                  : pools.exploration === 0
+                  ? 'Unbounded'
+                  : 'Spot-Check audited'}
+              </div>
+              <p className="text-[12.5px] text-[#4B5563] mt-2 leading-relaxed">
+                Stores where sensitive data exists but micro-sampling found nothing — audited once the Day 2–14 full scan finishes.
+              </p>
+            </div>
+            <div className="mt-3 pt-2.5 border-t border-[#F3F4F6] text-[11.5px] text-[#6B7280]">
+              Target: to be set post-benchmark
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 5. Discovery Coverage & Explicit Assumptions with References */}
       <section className="space-y-4">
         <div>
           <h3 className="text-[15.5px] font-semibold text-[#111827]">

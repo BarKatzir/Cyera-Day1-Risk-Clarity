@@ -118,6 +118,9 @@ export interface Day1Metrics {
   actionsTakenCount: number;
   canaryLiftPct: number;
   timeToFirstCriticalHrs: number;
+  deliverySliStatus: 'pass' | 'at-risk' | 'fail' | 'pending';
+  deliverySliLabel: string;
+  deliverySliDetail: string;
   blindSpotWarning: string | null;
   phaseLabel: string;
 }

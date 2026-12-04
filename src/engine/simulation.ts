@@ -282,6 +282,39 @@ export function computeDay1Metrics(
     blindSpotWarning = 'Increase Highest-Risk First capacity to speed up content verification.';
   }
 
+  let deliverySliStatus: Day1Metrics['deliverySliStatus'] = 'pass';
+  let deliverySliLabel = 'Pass · On Track';
+  let deliverySliDetail = 'Metadata Map + 10% slice on pace';
+
+  if (h === 0) {
+    deliverySliStatus = 'pending';
+    deliverySliLabel = 'Pending Start';
+    deliverySliDetail = '24h clock starts on connect';
+  } else if (h < 24) {
+    if (pools.exploration === 0) {
+      deliverySliStatus = 'at-risk';
+      deliverySliLabel = 'At Risk';
+      deliverySliDetail = 'Spot-Check 0% — 10% slice incomplete';
+    } else if (pools.exploitation < 40) {
+      deliverySliStatus = 'at-risk';
+      deliverySliLabel = 'At Risk';
+      deliverySliDetail = 'Highest-Risk < 40% — pace slowed';
+    }
+  } else {
+    if (pools.exploration === 0 || highExposureVerifiedPct < 75) {
+      deliverySliStatus = 'fail';
+      deliverySliLabel = 'Fail · Incomplete';
+      deliverySliDetail =
+        pools.exploration === 0
+          ? 'Missed 10% Spot-Check slice in 24h'
+          : 'Missed 24h high-risk verification SLA';
+    } else {
+      deliverySliStatus = 'pass';
+      deliverySliLabel = 'Pass';
+      deliverySliDetail = 'Metadata Map + 10% slice done in 24h';
+    }
+  }
+
   return {
     hour: h,
     totalEstateStores: TOTAL_ESTATE_STORES,
@@ -296,6 +329,9 @@ export function computeDay1Metrics(
     actionsTakenCount,
     canaryLiftPct,
     timeToFirstCriticalHrs,
+    deliverySliStatus,
+    deliverySliLabel,
+    deliverySliDetail,
     blindSpotWarning,
     phaseLabel,
   };
